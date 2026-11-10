@@ -1,0 +1,113 @@
+name: Android build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+      BUILD_NUMBER: ${{ github.run_number }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack project zip (sync)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
+          if [ -z "$ZIP" ]; then
+            echo "No zip in repository root, building files as they are."
+            exit 0
+          fi
+          echo "Using $ZIP"
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name signing ! -name '*.zip' -exec rm -rf {} +
+          TMP=$(mktemp -d)
+          unzip -q "$ZIP" -d "$TMP"
+          SRC="$TMP"
+          COUNT=$(find "$TMP" -mindepth 1 -maxdepth 1 | wc -l)
+          FIRST=$(find "$TMP" -mindepth 1 -maxdepth 1 | head -n 1)
+          if [ "$COUNT" -eq 1 ] && [ -d "$FIRST" ]; then SRC="$FIRST"; fi
+          rm -rf "$SRC/.git" "$SRC/.github"
+          if [ -d signing ]; then rm -rf "$SRC/signing"; fi
+          shopt -s dotglob
+          cp -R "$SRC"/* .
+          shopt -u dotglob
+          rm -rf "$TMP"
+          ls -la
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Create signing key on first run
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f signing/release.jks ]; then
+            echo "Signing key exists."
+            exit 0
+          fi
+          mkdir -p signing
+          PASS="${SIGNING_STORE_PASSWORD:-burkozelpro}"
+          KPASS="${SIGNING_KEY_PASSWORD:-$PASS}"
+          ALIAS="${SIGNING_KEY_ALIAS:-burkozel}"
+          keytool -genkeypair -v -keystore signing/release.jks -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PASS" -keypass "$KPASS" -dname "CN=Burkozel Pro, O=Burkozel, C=UZ"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add signing/release.jks
+          git commit -m "Add release signing key"
+          git push
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BurkozelPro-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Unit tests
+        run: gradle :core:engine:test :app:testDebugUnitTest --no-daemon --continue
+
+      - name: Lint
+        if: always()
+        run: gradle :app:lintDebug --no-daemon
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+          if-no-files-found: ignore
