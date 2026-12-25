@@ -70,9 +70,7 @@ class OnlineClient(private val session: Session, relays: List<Relay> = Relays.PU
         }
     }
 
-    private fun send(m: ByteArray) {
-        for (l in links) l.publish(target, m)
-    }
+    private fun send(m: ByteArray): Boolean = links.count { it.publish(target, m) } > 0
 
     /** Says goodbye and disconnects. */
     fun leave() {
@@ -88,9 +86,12 @@ class OnlineClient(private val session: Session, relays: List<Relay> = Relays.PU
         closed = true
         poke()
         Thread {
-            if (bye != null) repeat(2) {
-                send(bye)
-                Thread.sleep(200)
+            // the farewell must arrive even if the connection has just been lost
+            var said = 0
+            val end = time() + 9000
+            while (bye != null && said < 4 && time() < end) {
+                if (send(bye)) said++
+                Thread.sleep(350)
             }
             links.forEach { it.close() }
         }.apply { isDaemon = true }.start()

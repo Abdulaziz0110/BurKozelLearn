@@ -105,7 +105,7 @@ data class TableView(
  */
 data class Ev(val type: Int, val player: Int, val cards: Long = 0L, val count: Int = 0, val card: Int = -1) {
     companion object {
-        /** Hands have been dealt; card = open trump card, count = cards in the stock. */
+        /** Hands have been dealt; cards = the viewer's hand, card = open trump card, count = cards in the stock. */
         const val DEAL = 0
         const val LEAD = 1
         const val UP = 2
@@ -128,8 +128,8 @@ data class Ev(val type: Int, val player: Int, val cards: Long = 0L, val count: I
 
 /** Turns a move into events. The rules themselves stay in [Round]. */
 object Events {
-    /** Events of the beginning of a round for one viewer. */
-    fun deal(r: Round): List<Ev> = listOf(Ev(Ev.DEAL, 0, count = r.stockLeft(), card = r.trumpCard))
+    /** Beginning of a round for one viewer. */
+    fun deal(r: Round, viewer: Int): Ev = Ev(Ev.DEAL, 0, r.hand[viewer], r.stockLeft(), r.trumpCard)
 
     /** Applies the legal move to [r] and returns what each player sees, index = viewer. */
     fun apply(r: Round, m: Move): List<List<Ev>> {

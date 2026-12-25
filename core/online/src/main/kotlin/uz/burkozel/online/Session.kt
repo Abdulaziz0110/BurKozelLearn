@@ -346,8 +346,7 @@ class HostSession(room: Room, name: String, changed: (OnlineState) -> Unit) : Se
         moves.clear()
         firstEvent = nextEvent
         phase = Phase.PLAY
-        val e = Events.deal(r)
-        note(listOf(e, e))
+        note(List(2) { listOf(Events.deal(r, it)) })
     }
 
     private fun note(heard: List<List<Ev>>) {

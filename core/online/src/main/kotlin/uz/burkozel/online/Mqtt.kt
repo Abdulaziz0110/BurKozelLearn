@@ -134,9 +134,9 @@ class MqttLink(
             }
             if (closed) break
             attempt = if (good) 0 else attempt + 1
-            // a second endpoint is tried at once, after that the pauses grow up to 15 seconds
+            // a second endpoint is tried at once, after that the pauses grow; a dead server is asked once a minute
             val round = attempt / relay.endpoints.size
-            val pause = if (good) 700L else if (attempt % relay.endpoints.size != 0) 150L else minOf(15_000L, 1000L shl minOf(round, 4))
+            val pause = if (good) 700L else if (attempt % relay.endpoints.size != 0) 150L else minOf(60_000L, 1000L shl minOf(round, 6))
             synchronized(wake) {
                 if (!nudged) wake.wait(pause)
                 nudged = false

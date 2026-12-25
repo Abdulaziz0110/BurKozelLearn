@@ -117,6 +117,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq mosquitto
           sudo systemctl stop mosquitto || true
+          # AppArmor lets the packaged path read only /etc/mosquitto
+          sudo cp /usr/sbin/mosquitto /usr/local/bin/mosquitto
 
       - name: Unit tests
         run: gradle :core:engine:test :core:online:test :app:testDebugUnitTest --no-daemon --continue
