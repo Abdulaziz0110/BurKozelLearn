@@ -1,0 +1,257 @@
+package uz.burkozel.pro.online
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uz.burkozel.engine.Move
+import uz.burkozel.online.GuestSession
+import uz.burkozel.online.HostSession
+import uz.burkozel.online.OnlineClient
+import uz.burkozel.online.OnlineState
+import uz.burkozel.online.Relay
+import uz.burkozel.online.Relays
+import uz.burkozel.online.Room
+import uz.burkozel.online.Session
+import uz.burkozel.online.Stage
+import uz.burkozel.pro.data.OnlineGame
+import uz.burkozel.pro.data.Repository
+import java.io.File
+import java.io.IOException
+
+/** News for a player who is not looking at the table. */
+sealed interface News {
+    data class Came(val friend: String) : News
+    data class MyTurn(val friend: String) : News
+    data class RoundOver(val friend: String) : News
+    data class Gone(val friend: String) : News
+}
+
+/**
+ * The one online game of the application. It lives as long as the process, is stored after every change
+ * and goes on after the application has been closed.
+ */
+class OnlineHub(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val repo: Repository,
+    private val name: () -> String,
+    private val relays: () -> List<Relay> = { Relays.PUBLIC },
+) {
+    private val file = File(context.filesDir, "online.bin")
+    private val flow = MutableStateFlow<OnlineState?>(null)
+    private val linkFlow = MutableStateFlow(0)
+
+    /** Null when there is no game. */
+    val state: StateFlow<OnlineState?> = flow
+
+    /** Number of servers that are connected now. */
+    val links: StateFlow<Int> = linkFlow
+
+    /** Changes with every new game, so that the table knows that the cards are different ones. */
+    var key: Int = 0
+        private set
+
+    /** Shows a notification; set by the application. */
+    var tell: (News) -> Unit = {}
+
+    /** Starts the service that keeps the connection while another application is on the screen. */
+    var keepAlive: () -> Unit = {}
+
+    private val openingFlow = MutableStateFlow(false)
+
+    /** A new game is being prepared. */
+    val opening: StateFlow<Boolean> = openingFlow
+
+    private var maker: Job? = null
+
+    @Volatile
+    private var session: Session? = null
+    private var client: OnlineClient? = null
+    private var started = 0L
+    private var visible = false
+    private var sleeper: Job? = null
+    private var before: OnlineState? = null
+
+    val active: Boolean get() = flow.value != null
+
+    init {
+        scope.launch(Dispatchers.IO) { flow.collect { store(it) } }
+        try {
+            context.getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                private var current: Network? = null
+
+                override fun onAvailable(network: Network) {
+                    if (current != null && current != network) client?.reconnect() else client?.nudge()
+                    current = network
+                }
+            })
+        } catch (e: RuntimeException) {
+            // some phones limit the number of callbacks: the links try again by themselves
+        }
+    }
+
+    fun host(code: String = Room.newCode()) = begin { HostSession(Room(code), name(), ::changed) }
+
+    fun join(code: String) = begin { GuestSession(Room(code), name(), ::changed) }
+
+    /** The key of a room is computed for a moment, so it is done away from the screen. */
+    private fun begin(make: () -> Session) {
+        drop()
+        started = System.currentTimeMillis()
+        openingFlow.value = true
+        maker = scope.launch {
+            val s = withContext(Dispatchers.Default) { make() }
+            openingFlow.value = false
+            open(s)
+        }
+    }
+
+    private fun open(s: Session) {
+        key++
+        before = null
+        session = s
+        s.setAway(!visible)
+        flow.value = s.state
+        connect(s)
+        keepAlive()
+    }
+
+    private fun connect(s: Session) {
+        client = OnlineClient(s, relays()) { linkFlow.value = it }.also { it.start() }
+    }
+
+    /** Goes on with the stored game after the application has been closed. */
+    suspend fun resume(now: Long = System.currentTimeMillis()) {
+        if (session != null) return
+        val s = withContext(Dispatchers.IO) {
+            try {
+                if (!file.isFile) return@withContext null
+                val b = file.readBytes()
+                started = b.take(8).fold(0L) { a, x -> (a shl 8) or (x.toLong() and 255) }
+                if (now - file.lastModified() > KEEP) null else Session.restore(b.copyOfRange(8, b.size), name(), ::changed)
+            } catch (e: IOException) {
+                null
+            } catch (e: IllegalArgumentException) {
+                null
+            }
+        }
+        if (s != null && session == null) open(s)
+    }
+
+    private fun store(st: OnlineState?) = synchronized<Unit>(file) {
+        // no game yet, or the last one has just been ended: the file is not touched here
+        val s = session ?: return@synchronized
+        val data = s.save()
+        try {
+            if (data == null) {
+                if (st?.stage == Stage.LEFT) file.delete()
+                return@synchronized
+            }
+            val t = File(file.path + ".new")
+            t.writeBytes(ByteArray(8) { (started shr (56 - 8 * it)).toByte() } + data)
+            t.renameTo(file)
+        } catch (e: IOException) {
+            // no room: only continuing after a restart is lost
+        }
+    }
+
+    /** Called by the session from any thread, one change at a time. */
+    private fun changed(s: OnlineState) {
+        if (session?.room?.code != s.code) return
+        val old = before
+        before = s
+        flow.value = s
+        if (s.stage == Stage.GAME_END && old?.stage != Stage.GAME_END) record(s)
+        if (!visible) {
+            val who = s.friend?.name ?: old?.friend?.name ?: ""
+            when {
+                old?.stage == Stage.WAITING && s.friend != null -> tell(News.Came(who))
+                s.stage == Stage.LEFT && old?.stage != Stage.LEFT -> tell(News.Gone(who))
+                s.stage == Stage.PLAYING && s.view?.myTurn == true && old?.view?.myTurn != true -> tell(News.MyTurn(who))
+                (s.stage == Stage.ROUND_END || s.stage == Stage.GAME_END) && old?.stage == Stage.PLAYING -> tell(News.RoundOver(who))
+                else -> Unit
+            }
+        }
+    }
+
+    private fun record(s: OnlineState) {
+        val r = s.result ?: return
+        // the number makes a repeated record of the same game harmless
+        val g = OnlineGame("$started-${s.code}-${s.game}", System.currentTimeMillis(), s.friend?.name ?: "", r.kozel == 1, s.totals[0], s.totals[1], s.round)
+        scope.launch { repo.recordOnline(g) }
+    }
+
+    // the session never touches the network itself, so the answer is on the screen at once
+    fun play(m: Move) = session?.play(m) ?: Unit
+    fun ready() = session?.ready() ?: Unit
+    fun react(i: Int) = session?.react(i) ?: Unit
+
+    /** Ends the game for both. */
+    fun leave() = drop()
+
+    /** Stops as if the process had been killed: nothing is said and the stored game stays. */
+    internal fun cut() {
+        client?.close()
+        client = null
+        session = null
+        flow.value = null
+    }
+
+    private fun drop() {
+        val c = client
+        client = null
+        session = null
+        before = null
+        flow.value = null
+        linkFlow.value = 0
+        sleeper?.cancel()
+        maker?.cancel()
+        openingFlow.value = false
+        c?.leave()
+        scope.launch(Dispatchers.IO) { synchronized(file) { if (session == null) file.delete() } }
+    }
+
+    /** The application has appeared on the screen or has left it. */
+    fun show(on: Boolean) {
+        visible = on
+        sleeper?.cancel()
+        val s = session ?: return
+        s.setAway(!on)
+        if (on) {
+            if (client == null) connect(s) else client?.nudge()
+            keepAlive()
+        } else sleeper = scope.launch {
+            // nobody has come back for a long time: save the battery, the game itself stays
+            delay(SLEEP)
+            client?.close()
+            client = null
+            linkFlow.value = 0
+            asleep()
+        }
+    }
+
+    /** Called when the connection has been closed because the application is not used. */
+    var asleep: () -> Unit = {}
+
+    /** For the problem report. */
+    fun describe(): String {
+        val s = flow.value ?: return ""
+        return "Onlayn: ${s.stage} ${if (s.host) "mezbon" else "mehmon"} do'st=${s.friend?.online}\n" + (client?.describe() ?: "uzilgan")
+    }
+
+    companion object {
+        /** The connection is kept this long after the application has left the screen. */
+        const val SLEEP = 15 * 60 * 1000L
+
+        /** A game that nobody has touched for a day is forgotten. */
+        const val KEEP = 24 * 60 * 60 * 1000L
+    }
+}
