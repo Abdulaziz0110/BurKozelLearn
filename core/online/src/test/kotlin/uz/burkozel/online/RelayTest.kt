@@ -146,14 +146,7 @@ class RelayTest {
     fun throughThePublicServers() {
         assumeTrue(System.getProperty("live") == "true" && System.getenv("GITHUB_ACTIONS") != null)
         var good = 0
-        val candidates = listOf(
-            Relay("emqx-cn", listOf(Endpoint("broker-cn.emqx.io", 8883), Endpoint("broker-cn.emqx.io", 8084, webSocket = true))),
-            Relay("fluux", listOf(Endpoint("mqtt.fluux.io", 8883))),
-            Relay("mqttgo", listOf(Endpoint("broker.mqttgo.io", 8883), Endpoint("broker.mqttgo.io", 8084, webSocket = true))),
-            Relay("mqtthq", listOf(Endpoint("public.mqtthq.com", 8883))),
-            Relay("mqttdashboard", listOf(Endpoint("broker.mqttdashboard.com", 8883))),
-        )
-        for (r in Relays.PUBLIC + candidates) for (e in r.endpoints) {
+        for (r in Relays.PUBLIC) for (e in r.endpoints) {
             val one = listOf(Relay(r.name, listOf(e)))
             try {
                 println("JONLI $e: yurish o'rtacha ${"%.0f".format(play(one, one))} ms")

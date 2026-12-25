@@ -1,34 +1,34 @@
-# Burkozel Pro — STATUS
+# Burkozel — holat
 
-Paket: `uz.burkozel.pro`, minSdk 26, target/compile 35. Modullar: `:app` (Compose UI, Room), `:core:engine` (sof Kotlin mantiq + testlar).
+Paket `uz.burkozel.pro`, minSdk 26, target/compile 35. Modullar:
+- `:core:engine` — qoidalar, bot, ehtimollar, savollar (sof Kotlin). `Round.kt` 1-versiyadan beri o'zgarmagan.
+- `:core:online` — ikki kishilik o'yin: ulanish, shifrlash, halol tarqatish, qayta ulanish (sof Kotlin, kutubxonasiz).
+- `:app` — ekranlar (Compose), Room, xizmat, yangilovchi.
 
-## VERIFIED (shu yerda haqiqatda tekshirildi)
-- Engine Kotlin kompilyatori bilan `-Werror` rejimida kompilyatsiya qilindi, 10 ta test o'tdi:
-  karta qiymatlari va bosish qoidalari, jarima chegaralari, 3000 tasodifiy raundda kartalar saqlanishi va 120 ochko,
-  ko'zir almashishi, 2 kishida yashirin kartani yutqazgan olishi, yashirin karta oluvchini oldindan aytish (500+ holat),
-  T ni 6 ga almashtirish, Bura, determinizatsiya izchilligi, gipergeometrik formula (brute force bilan),
-  barcha savol turlari o'z kaliti bilan to'g'ri baholanishi, baholash/yulduzlar,
-  Monte-Karlo bot oddiy botdan kuchli (o'rtacha jarima 0.83 vs 1.92).
-- Ilovaning butun Kotlin kodi Compose/Room/Navigation/Lifecycle API imzolariga qarshi tip-tekshiruvdan xatosiz o'tdi.
-- `CurriculumTest` (4 test) o'tdi: qadamlar izchil, ochilish ketma-ket, har bir mashq turi qurila oladi, sozlamalar chegaralanadi.
-- ViewModel'lar JVM'da haqiqiy korutinlar bilan ishga tushirildi: o'quv yo'lidagi barcha 13 mashq, Kunlik mashq,
-  barcha 9 o'yin qadami va erkin o'yin (kozelgacha) oxirigacha o'ynaldi; natija, yulduz va saqlash ishladi.
-- `tools/verify.py`: barcha R.string/R.array kalitlari mavjud, format argumentlari soni va turi mos,
-  ichki importlar, opt-in'lar, `!!`/runBlocking/reversed/removeFirst yo'q, BOM va ko'rinmas belgi yo'q,
-  handler va LazyListScope ichida composable chaqiruv yo'q, mutableStateOf faqat remember ichida — 0 xato.
-- `tools/gen_strings.py`: apostroflar avtomatik ekranlanadi, argumentsiz matnda % yo'q.
-- Workflow fayli faqat ASCII, YAML sintaksisi to'g'ri.
+## Internet o'yini qanday ishlaydi
+- O'z serverimiz yo'q. Ikki telefon bepul ochiq MQTT serverlari orqali gaplashadi: bir vaqtda bir nechtasiga ulanadi, bittasi ishlasa yetadi.
+- Hamma xabar 6 raqamli koddan olingan kalit bilan shifrlanadi (AES-GCM). Server faqat shovqin ko'radi.
+- Kod olgan telefon hakam: qoidani `Round` tekshiradi. Mehmonga faqat u ko'rishi mumkin bo'lgan narsa boradi.
+- Tarqatish halol: mezbon avval o'z sonining muhrini yuboradi, keyin mehmon o'z sonini qo'shadi, koloda ikkalasidan chiqadi. Raund oxirida mehmon telefoni hammasini qayta tekshiradi ("Karta halol tarqatilgan").
+- Xabar yo'qolsa qaytariladi, ilova yopilsa o'yin fayldan davom etadi (24 soatgacha).
+- Yordam yo'q: maslahat, hisob, ochko, baho, savol onlayn stolda chiqmaydi (test bilan tekshiriladi).
 
-## IMPLEMENTED-UNVERIFIED (kod yozilgan, lekin bu yerda tekshirib bo'lmadi)
-- Gradle/AGP/KSP build (bu muhitda Maven repozitoriyalari yopiq) — GitHub Actions'da birinchi marta tekshiriladi.
-- Telefondagi ko'rinish: kartalar o'lchami, panellar, aylantirish; Room bazasi qurilmada.
-- Telefonda Monte-Karlo tezligi (maslahat ~1.3 s, kuchli bot ~1.1 s deb mo'ljallangan).
+## VERIFIED (avtomatik tekshirilgan)
+- Qoidalar: eski 10 ta test va ko'rinish testlari; 3000 raundda 120 ochko saqlanadi.
+- Onlayn yadro: 35% xabar yo'qolishi, uzilish, istalgan joyda qayta ishga tushish, uchinchi odam, aldamoqchi bo'lgan mezbon, buzuq xabarlar.
+- Haqiqiy server dasturi (mosquitto) orqali ikki mijoz: TCP va WebSocket.
+- Ochiq serverlar GitHub kompyuteridan (`internet` ishi, har build'da): natija logda "JONLI" qatorlarida.
+- Ekranlar (Robolectric, telefonsiz): kod olish, kutish, o'yin, so'z yuborish, internet uzilishi, raund oxiri, kozelgacha o'yin, chiqish; bot bilan 2, 3, 4 kishi va 2 ga 2; hamma mashq turi; sozlamalar.
+- Karta harakati: 24 ta to'liq o'yinda harakatdan keyingi stol haqiqiy holatga aynan teng, ko'rinmasligi kerak bo'lgan karta stolda yo'q.
+- Eski bazadan (1-versiya) yangilanish, zaxira va tiklash, yangilovchi (kichik server bilan), ranglar farqi kamida 4,5:1.
+
+## IMPLEMENTED-UNVERIFIED (haqiqiy telefonda sinalmagan)
+- Ikki haqiqiy telefon, mobil internet va Wi-Fi orqali o'yin; ovoz va tebranish; fon xizmati turli telefonlarda.
+- So'ramasdan o'rnatiladigan yangilanish.
 
 ## NOT-IMPLEMENTED
-- O'yin o'rtasida chiqib ketilsa, joriy raund saqlanmaydi (o'quv progressi va statistika saqlanadi).
-- Odamlar bilan onlayn/Bluetooth o'yin, landshaft rejim, ovoz.
+- Bot bilan o'yin o'rtasida chiqilsa, raund saqlanmaydi (natijalar saqlanadi).
+- Internetda 3-4 kishi, tasodifiy raqib, ovozli aloqa.
 
-## Qoida bo'yicha taxminlar
-- Bura e'lon qilinsa raund tugaydi, qolgan barcha kartalar Bura egasiga o'tadi.
-- Yopiq tashlangan kartalarni hech kim ko'rmaydi (Erkin o'yinda "yutgan ko'radi" sozlamasi bor).
-- Bura'dan boshqa maxsus kombinatsiya yo'q.
+## Rasmlar va shriftlar
+- `tools/art/gen.py` kartalar, echki, ikonkalar (Phosphor, MIT), shriftlar (Commissioner, Caveat — OFL) va ovozlarni yasaydi. Hammasi shu yerda chizilgan yoki ochiq litsenziyali.

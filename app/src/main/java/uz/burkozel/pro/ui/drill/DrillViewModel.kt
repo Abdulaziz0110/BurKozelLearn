@@ -18,15 +18,14 @@ import uz.burkozel.engine.QType
 import uz.burkozel.engine.Question
 import uz.burkozel.engine.QuestionFactory
 import uz.burkozel.engine.Scenarios
+import uz.burkozel.engine.TableView
 import uz.burkozel.engine.TrickLog
 import uz.burkozel.pro.Curriculum
 import uz.burkozel.pro.DrillSpec
 import uz.burkozel.pro.data.Repository
-import uz.burkozel.pro.ui.Answer
-import uz.burkozel.pro.ui.AnswerResult
-import uz.burkozel.pro.ui.BoardUi
-import uz.burkozel.pro.ui.boardOf
-import uz.burkozel.pro.ui.grade
+import uz.burkozel.pro.ui.parts.Answer
+import uz.burkozel.pro.ui.parts.AnswerResult
+import uz.burkozel.pro.ui.parts.grade
 import java.util.Random
 
 enum class DrillPhase { LOADING, FLASH, QUESTION, DONE }
@@ -40,7 +39,7 @@ data class DrillUi(
     val correct: Int = 0,
     val need: Int = 0,
     val flash: FlashUi? = null,
-    val board: BoardUi? = null,
+    val board: TableView? = null,
     val tracker: Coach.Tracker? = null,
     val question: Question? = null,
     val result: AnswerResult? = null,
@@ -105,7 +104,7 @@ class DrillViewModel(
                 return@launch
             }
             val r = game.round
-            val board = boardOf(r, showLastTrick = !needsHistory(type, s))
+            val board = TableView.of(r, 0)
             val showTracker = !needsHistory(type, s) && type != QType.HIDDEN_RECEIVER
             val tracker = if (showTracker) Coach.tracker(r, 0) else null
             if (needsHistory(type, s) && game.log.isNotEmpty()) {

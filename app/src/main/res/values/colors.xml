@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="table_dark">#FF0F2E14</color>
-    <color name="icon_bg">#FF1B5E20</color>
+    <color name="icon_bg">#7B1733</color>
+    <color name="page">#F6F8FD</color>
 </resources>

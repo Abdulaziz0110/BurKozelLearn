@@ -1,12 +1,12 @@
-# Burkozel Pro
+# Burkozel
 
-Burkozelni qadam-baqadam professional darajagacha o'rgatuvchi Android o'yin.
+Burkozel karta o'yini: do'st bilan internetda, botlar bilan va hisoblashni o'rgatadigan darslar.
 
-- 11 bosqich, 33 qadam: dars -> mashq -> o'yin. Har bosqichda yordam kamayadi, oxirida hammasi miyada.
-- Xotira mashqlari: yurishlar tez ko'rsatiladi, keyin yashiriladi va savol beriladi.
-- Ehtimol mashqlari: h*t/U tez hisob va aniq gipergeometrik formula.
-- Murabbiy: Monte-Karlo (ko'rinmagan kartalarni yuzlab marta qayta tarqatib o'ynaydi), yopiq tashlashlardan xulosa chiqaradi.
-- Kunlik mashq eng zaif 3 ko'nikmani beradi. Statistika har ko'nikma bo'yicha.
+**O'rnatish:** https://github.com/Abdulaziz0110/BurKozelLearn/releases/latest/download/Burkozel.apk
 
-Build: repoga `BurkozelPro-project.zip` va `.github/workflows/android-build.yml` ni qo'ying. APK `BurkozelPro-apk` artifact'ida.
-Tekshiruv: `python3 tools/verify.py`. Matnlarni o'zgartirish: `tools/gen_strings.py` ni tahrirlab ishga tushiring.
+## Do'st bilan o'ynash
+1. "Kod olish"ni bosing.
+2. Kodni do'stingizga yuboring.
+3. Do'stingiz "Kod yozish"ni bosib, kodni kiritadi.
+
+Texnik holat: [docs/STATUS.md](docs/STATUS.md)

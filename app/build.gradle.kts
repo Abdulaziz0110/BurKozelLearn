@@ -7,8 +7,6 @@ plugins {
 
 fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
 
-val keystoreFile = rootProject.file("signing/release.jks")
-
 android {
     namespace = "uz.burkozel.pro"
     compileSdk = 35
@@ -19,23 +17,14 @@ android {
         targetSdk = 35
         versionCode = env("BUILD_NUMBER")?.toIntOrNull() ?: 1
         versionName = "2.0.${env("BUILD_NUMBER") ?: "0"}"
-    }
-
-    signingConfigs {
-        create("release") {
-            if (keystoreFile.exists()) {
-                storeFile = keystoreFile
-                storePassword = env("SIGNING_STORE_PASSWORD") ?: "burkozelpro"
-                keyAlias = env("SIGNING_KEY_ALIAS") ?: "burkozel"
-                keyPassword = env("SIGNING_KEY_PASSWORD") ?: env("SIGNING_STORE_PASSWORD") ?: "burkozelpro"
-            }
-        }
+        buildConfigField("String", "REPO", "\"Abdulaziz0110/BurKozelLearn\"")
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (keystoreFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            // signed again with the real key by signing/imzola.sh
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -46,6 +35,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
@@ -77,7 +67,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
 

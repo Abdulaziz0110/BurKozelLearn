@@ -9,11 +9,26 @@ class Repository(private val dao: BurkozelDao) {
     val progress: Flow<List<StepProgress>> = dao.progress()
     val skills: Flow<List<SkillStat>> = dao.skills()
     val recentGames: Flow<List<GameRecord>> = dao.recentGames()
+    val online: Flow<List<OnlineGame>> = dao.online()
     val settings: Flow<SettingsEntity> = dao.settings().map { it ?: SettingsEntity() }
 
     suspend fun settingsNow(): SettingsEntity = dao.settingsNow() ?: SettingsEntity()
 
     suspend fun saveSettings(s: SettingsEntity) = dao.upsertSettings(s.copy(id = 0))
+
+    suspend fun recordOnline(g: OnlineGame) = dao.upsertOnline(g)
+
+    suspend fun backup(): Backup = Backup(dao.allSteps(), dao.skillList(), dao.allGames(), dao.allOnline(), dao.settingsNow())
+
+    /** Puts a backup into an empty database; does nothing when there is already something in it. */
+    suspend fun restore(b: Backup) {
+        if (!backup().empty) return
+        b.steps.forEach { dao.upsertStep(it) }
+        b.skills.forEach { dao.upsertSkill(it) }
+        b.games.forEach { dao.insertGame(it.copy(id = 0)) }
+        b.online.forEach { dao.upsertOnline(it) }
+        b.settings?.let { dao.upsertSettings(it) }
+    }
 
     suspend fun skillList(): List<SkillStat> = dao.skillList()
 

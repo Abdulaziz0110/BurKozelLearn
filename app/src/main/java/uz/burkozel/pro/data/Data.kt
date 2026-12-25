@@ -8,6 +8,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "step_progress")
@@ -42,6 +44,18 @@ data class GameRecord(
     val quizCorrect: Int,
     val quizTotal: Int,
     val passed: Boolean,
+)
+
+/** A finished game with a friend over the internet. */
+@Entity(tableName = "online_game")
+data class OnlineGame(
+    @PrimaryKey val id: String,
+    val time: Long,
+    val friend: String,
+    val won: Boolean,
+    val myPenalty: Int,
+    val friendPenalty: Int,
+    val rounds: Int,
 )
 
 @Entity(tableName = "settings")
@@ -87,6 +101,21 @@ interface BurkozelDao {
     @Query("SELECT * FROM game_record ORDER BY time DESC LIMIT 30")
     fun recentGames(): Flow<List<GameRecord>>
 
+    @Query("SELECT * FROM game_record ORDER BY time")
+    suspend fun allGames(): List<GameRecord>
+
+    @Query("SELECT * FROM step_progress")
+    suspend fun allSteps(): List<StepProgress>
+
+    @Upsert
+    suspend fun upsertOnline(g: OnlineGame)
+
+    @Query("SELECT * FROM online_game ORDER BY time DESC")
+    fun online(): Flow<List<OnlineGame>>
+
+    @Query("SELECT * FROM online_game")
+    suspend fun allOnline(): List<OnlineGame>
+
     @Query("SELECT * FROM settings WHERE id = 0")
     fun settings(): Flow<SettingsEntity?>
 
@@ -98,10 +127,22 @@ interface BurkozelDao {
 }
 
 @Database(
-    entities = [StepProgress::class, SkillStat::class, GameRecord::class, SettingsEntity::class],
-    version = 1,
+    entities = [StepProgress::class, SkillStat::class, GameRecord::class, SettingsEntity::class, OnlineGame::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): BurkozelDao
+
+    companion object {
+        /** Version 2 remembers the games with friends. Nothing old is touched. */
+        val GAMES_WITH_FRIENDS = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `online_game` (`id` TEXT NOT NULL, `time` INTEGER NOT NULL, `friend` TEXT NOT NULL, " +
+                        "`won` INTEGER NOT NULL, `myPenalty` INTEGER NOT NULL, `friendPenalty` INTEGER NOT NULL, `rounds` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
+            }
+        }
+    }
 }

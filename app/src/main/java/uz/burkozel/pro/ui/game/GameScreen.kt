@@ -1,272 +1,252 @@
 package uz.burkozel.pro.ui.game
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import uz.burkozel.engine.Cards
+import kotlinx.coroutines.delay
 import uz.burkozel.engine.FailReason
-import uz.burkozel.engine.Move
 import uz.burkozel.pro.R
-import uz.burkozel.pro.ui.BackTopBar
-import uz.burkozel.pro.ui.BadRed
-import uz.burkozel.pro.ui.BoardView
-import uz.burkozel.pro.ui.Gold
-import uz.burkozel.pro.ui.GoodGreen
-import uz.burkozel.pro.ui.Labels
-import uz.burkozel.pro.ui.QuestionPanel
-import uz.burkozel.pro.ui.ScoreView
-import uz.burkozel.pro.ui.SoftGold
-import uz.burkozel.pro.ui.TrackerView
-import uz.burkozel.pro.ui.fmt1
-import uz.burkozel.pro.ui.moveText
-import uz.burkozel.pro.ui.rememberLabels
+import uz.burkozel.pro.ui.LocalApp
+import uz.burkozel.pro.ui.look.Corners
+import uz.burkozel.pro.ui.look.Velvet
+import uz.burkozel.pro.ui.look.Words
+import uz.burkozel.pro.ui.look.look
+import uz.burkozel.pro.ui.parts.AnswerPad
+import uz.burkozel.pro.ui.parts.BigButton
+import uz.burkozel.pro.ui.parts.BottomSheet
+import uz.burkozel.pro.ui.parts.CountingView
+import uz.burkozel.pro.ui.parts.Divider
+import uz.burkozel.pro.ui.parts.Head
+import uz.burkozel.pro.ui.parts.Labels
+import uz.burkozel.pro.ui.parts.Pic
+import uz.burkozel.pro.ui.parts.QuestionText
+import uz.burkozel.pro.ui.parts.RoundIcon
+import uz.burkozel.pro.ui.parts.RoundPage
+import uz.burkozel.pro.ui.parts.Side
+import uz.burkozel.pro.ui.parts.Slip
+import uz.burkozel.pro.ui.parts.Stars
+import uz.burkozel.pro.ui.parts.Tone
+import uz.burkozel.pro.ui.parts.fmt1
+import uz.burkozel.pro.ui.parts.moveText
+import uz.burkozel.pro.ui.parts.rememberLabels
+import uz.burkozel.pro.ui.table.Seat
+import uz.burkozel.pro.ui.table.Snd
+import uz.burkozel.pro.ui.table.TableFeed
+import uz.burkozel.pro.ui.table.TableScene
+import uz.burkozel.pro.ui.table.rememberTable
 
 @Composable
-fun GameScreen(vm: GameViewModel, title: String, onBack: () -> Unit) {
+fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val labels = rememberLabels()
+    val app = LocalApp.current
+    val view = ui.view ?: return
+    val labels = rememberLabels(view.n)
     val teams = vm.teams
-    Scaffold(topBar = { BackTopBar(title, onBack) }) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val totalsLine = ui.sides.indices.joinToString("  ·  ") { i ->
-                labels.player(ui.sides[i], teams) + " " + ui.totals[i]
+    val table = rememberTable()
+    var counting by rememberSaveable { mutableStateOf(false) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        app.inGame = true
+        onDispose { app.inGame = false }
+    }
+    val end = ui.roundEnd
+    val showEnd = end != null && table.idle
+    BackHandler(enabled = !showEnd) { leaving = true }
+    val myTurn = ui.myTurn && table.idle && ui.question == null
+
+    fun move(f: () -> Unit) {
+        if (table.idle) f()
+    }
+
+    TableScreen(
+        sides = ui.sides.mapIndexed { i, s -> Side(labels.side(s, teams), ui.totals[i] - (if (end != null && !showEnd) end.penalties[i] else 0)) },
+        onExit = { if (showEnd) onBack() else leaving = true },
+        actions = {
+            if (ui.showScore || ui.showTracker) RoundIcon(R.drawable.ic_eye, stringResource(R.string.action_count), { counting = true }, tint = Velvet.text)
+            if (ui.hintsAllowed) RoundIcon(R.drawable.ic_bulb, stringResource(R.string.action_hint), vm::requestHint, tint = look.saffron, enabled = myTurn && !ui.hintLoading)
+            if (!ui.hintsAllowed && !ui.showScore && !ui.showTracker) Box(Modifier.padding(end = 6.dp))
+        },
+        controls = {
+            val status = when {
+                ui.saving || end != null -> ""
+                ui.hintLoading -> stringResource(R.string.hint_loading)
+                view.over -> ""
+                !ui.myTurn -> stringResource(R.string.status_thinking, labels.player(view.turn, teams))
+                view.trickActive -> if (view.k == 1) stringResource(R.string.status_answer_one) else stringResource(R.string.status_answer, view.k)
+                else -> stringResource(R.string.status_lead)
             }
-            Text(
-                if (ui.rounds > 0) stringResource(R.string.round_of, ui.roundNo, ui.rounds, totalsLine)
-                else stringResource(R.string.round_free, ui.roundNo, totalsLine),
-                fontSize = 13.sp,
+            Controls(
+                Moves(myTurn, view.trickActive && ui.myTurn, ui.canLead, ui.canBeat, ui.canDown, ui.canSwap, ui.canBura), status, ui.thinking || ui.hintLoading,
+                { move(vm::lead) }, { move(vm::beat) }, { move(vm::throwDown) }, { move(vm::swap) }, { move(vm::bura) },
             )
-            val b = ui.board
-            if (b != null) {
-                BoardView(b, labels, ui.selected, ui.highlight, onCard = if (ui.myTurn && ui.question == null) ({ c: Int -> vm.toggle(c) }) else null)
-            }
-            StatusLine(ui, labels, teams)
-
-            val q = ui.question
-            val end = ui.roundEnd
-            if (q != null) {
-                QuestionPanel(q, labels, teams, ui.answer, onAnswer = { vm.answerQuestion(it) }, onNext = { vm.closeQuestion() })
-            } else if (end != null) {
-                RoundEndView(end, labels, teams, onNext = { vm.nextRound() }, onRestart = { vm.restartSession() }, onBack = onBack)
-            } else if (ui.myTurn) {
-                Actions(ui, vm)
-            }
-
+        },
+        over = {
             val fb = ui.feedback
-            if (fb != null) FeedbackView(fb, labels) { vm.dismissFeedback() }
+            Notice(fb != null && end == null, Modifier.align(Alignment.TopCenter)) { fb?.let { FeedbackNote(it, labels, vm::dismissFeedback) } }
             val h = ui.hint
-            if (h != null) HintView(h, labels)
+            Notice(h != null && ui.myTurn, Modifier.align(Alignment.TopCenter)) { h?.let { HintNote(it, labels, vm::dismissHint) } }
+            LaunchedEffect(fb) {
+                if (fb != null) {
+                    delay(if (fb.loss <= 0.3) 1800 else 4500)
+                    vm.dismissFeedback()
+                }
+            }
             val t = ui.tracker
-            if (t != null && b != null) {
-                if (ui.showScore) ScoreView(t, b, labels)
-                if (ui.showTracker) TrackerView(t, b, labels)
+            BottomSheet(counting && t != null, { counting = false }) {
+                if (t != null) CountingView(t, view, labels, ui.showScore, ui.showTracker)
+                BigButton(stringResource(R.string.close), { counting = false }, Modifier.fillMaxWidth(), Tone.SOFT)
             }
-            Spacer(Modifier.height(16.dp))
-        }
-    }
-}
-
-@Composable
-private fun StatusLine(ui: GameUi, labels: Labels, teams: Boolean) {
-    val b = ui.board ?: return
-    val text = when {
-        ui.saving -> stringResource(R.string.status_counting)
-        ui.roundEnd != null -> stringResource(R.string.status_round_over)
-        ui.thinking -> stringResource(R.string.status_thinking, labels.player(b.turn, teams))
-        ui.myTurn && b.trickActive -> stringResource(R.string.status_respond, ui.k)
-        ui.myTurn -> stringResource(R.string.status_lead, ui.maxLead)
-        else -> ""
-    }
-    val ev = ui.lastEvent
-    if (ev != null) {
-        val who = labels.player(ev.player, teams)
-        val line = when (ev.move.type) {
-            Move.LEAD -> stringResource(R.string.ev_lead, who, labels.cards(ev.move.mask))
-            Move.UP -> stringResource(R.string.ev_up, who, labels.cards(ev.move.mask))
-            Move.DOWN ->
-                if (ev.player == 0) stringResource(R.string.ev_down_own, who, labels.cards(ev.move.mask))
-                else stringResource(R.string.ev_down, who, Cards.count(ev.move.mask))
-            Move.SWAP -> stringResource(R.string.ev_swap, who)
-            else -> stringResource(R.string.ev_bura, who)
-        }
-        Text(line, fontSize = 13.sp)
-    }
-    if (text.isNotEmpty()) Text(text, color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-}
-
-@Composable
-private fun Actions(ui: GameUi, vm: GameViewModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val b = ui.board
-        if (b != null && b.trickActive) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = { vm.beat() }, enabled = ui.canBeat, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.action_beat))
-                }
-                OutlinedButton(onClick = { vm.throwDown() }, enabled = ui.canDown, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.action_down))
+            val q = ui.question
+            BottomSheet(q != null && table.idle, null, scrim = 0.2f) {
+                if (q != null) {
+                    QuestionText(q, labels, teams, ui.answer)
+                    AnswerPad(q, labels, teams, ui.answer, vm::answerQuestion, vm::closeQuestion)
                 }
             }
-        } else {
-            Button(onClick = { vm.lead() }, enabled = ui.canLead, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_lead))
+            BottomSheet(showEnd, null, paper = true, scrim = 0.25f) { if (end != null) RoundEnd(end, labels, teams, vm::nextRound, vm::restartSession, onBack) }
+            BottomSheet(leaving, { leaving = false }) {
+                Head(stringResource(R.string.leave_title))
+                Text(stringResource(R.string.leave_text), color = look.inkSoft)
+                BigButton(stringResource(R.string.leave_stay), { leaving = false }, Modifier.fillMaxWidth())
+                BigButton(stringResource(R.string.leave_go), onBack, Modifier.fillMaxWidth(), Tone.SOFT)
             }
-        }
-        if (ui.canSwap || ui.canBura) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (ui.canSwap) {
-                    OutlinedButton(onClick = { vm.swap() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_swap)) }
-                }
-                if (ui.canBura) {
-                    Button(onClick = { vm.bura() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_bura)) }
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (ui.hintsAllowed) {
-                OutlinedButton(onClick = { vm.requestHint() }, enabled = !ui.hintLoading, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(if (ui.hintLoading) R.string.hint_loading else R.string.action_hint))
-                }
-            }
-            TextButton(onClick = { vm.clearSelection() }, enabled = ui.selected != 0L, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.action_clear))
-            }
-        }
+        },
+    ) { m ->
+        val seats = List(view.n) { Seat(labels.player(it, teams), turn = view.turn == it && !view.over) }
+        TableScene(
+            TableFeed(vm.key, view, ui.events), table, labels, seats, m, ui.selected, ui.highlight,
+            onCard = if (myTurn) ({ c -> app.sounds.play(Snd.PICK); vm.toggle(c) }) else null,
+        )
+    }
+    LaunchedEffect(showEnd) {
+        if (showEnd) app.sounds.play(if (end.kozel == 0) Snd.GOAT else if (end.penalties[0] == 0) Snd.WIN else Snd.PLACE)
     }
 }
 
+/** Short note that comes down over the opponent's cards. */
 @Composable
-private fun Panel(content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) { content() }
-}
+private fun Notice(open: Boolean, modifier: Modifier, content: @Composable () -> Unit) = AnimatedVisibility(
+    open, modifier, enter = slideInVertically(spring(0.75f, 420f)) { -it } + fadeIn(), exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(180)),
+) { Box(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 10.dp).padding(top = 62.dp)) { content() } }
 
 @Composable
-private fun FeedbackView(f: FeedbackUi, labels: Labels, onClose: () -> Unit) {
-    Panel {
-        if (f.loss <= 0.3) {
-            Text(stringResource(R.string.fb_best), color = GoodGreen, fontWeight = FontWeight.Bold)
-        } else if (f.loss <= 1.5) {
-            Text(stringResource(R.string.fb_ok, fmt1(f.loss)), color = SoftGold, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.fb_better, moveText(f.best, labels)), fontSize = 13.sp)
-        } else {
-            Text(stringResource(R.string.fb_mistake, fmt1(f.loss)), color = BadRed, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.fb_better, moveText(f.best, labels)), fontSize = 13.sp)
-        }
-        TextButton(onClick = onClose) { Text(stringResource(R.string.close)) }
-    }
-}
+private fun NoteBox(back: androidx.compose.ui.graphics.Color, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().clip(Corners.medium).background(back).clickable(onClick = onClose).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
 
 @Composable
-private fun HintView(h: HintUi, labels: Labels) {
-    Panel {
-        Text(stringResource(R.string.hint_title), color = Gold, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.hint_move, moveText(h.move, labels)), fontSize = 15.sp)
-        Text(stringResource(R.string.hint_ev, fmt1(h.ev), fmt1(h.gap), h.samples), fontSize = 13.sp)
-        if (h.beatPercent >= 0) Text(stringResource(R.string.hint_beat, h.beatPercent), fontSize = 13.sp)
-        if (h.move.type == Move.UP || h.move.type == Move.DOWN) Text(stringResource(R.string.hint_table, h.tablePoints), fontSize = 13.sp)
-        Text(stringResource(R.string.hint_units), fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun RoundEndView(end: RoundEndUi, labels: Labels, teams: Boolean, onNext: () -> Unit, onRestart: () -> Unit, onBack: () -> Unit) {
-    Panel {
-        Text(stringResource(R.string.round_result, end.roundNo), color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        if (end.buraPlayer >= 0) Text(stringResource(R.string.bura_by, labels.player(end.buraPlayer, teams)), color = Gold)
-        for (i in end.sides.indices) {
+private fun FeedbackNote(f: FeedbackUi, labels: Labels, onClose: () -> Unit) {
+    val l = look
+    val level = if (f.loss <= 0.3) 0 else if (f.loss <= 1.5) 1 else 2
+    NoteBox(if (level == 0) l.goodSoft else if (level == 1) l.saffronSoft else l.badSoft, onClose) {
+        val c = if (level == 0) l.good else if (level == 1) l.ink else l.bad
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Pic(if (level == 2) R.drawable.ic_wrong else R.drawable.ic_check, 22.dp, c)
             Text(
-                stringResource(
-                    R.string.result_line,
-                    labels.player(end.sides[i], teams), end.points[i], end.seenPoints[i], end.penalties[i], end.totals[i],
-                ),
-                fontSize = 14.sp,
+                when (level) { 0 -> stringResource(R.string.fb_best); 1 -> stringResource(R.string.fb_ok, fmt1(f.loss)); else -> stringResource(R.string.fb_mistake, fmt1(f.loss)) },
+                color = c, style = Words.strong,
             )
         }
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.session_decisions, end.decisions, end.mistakes, fmt1(end.avgLoss)), fontSize = 13.sp)
-        if (end.quizTotal > 0) Text(stringResource(R.string.session_quiz, end.quizCorrect, end.quizTotal), fontSize = 13.sp)
-        if (end.mistakeList.isNotEmpty()) {
-            Text(stringResource(R.string.mistakes_title), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            for (m in end.mistakeList) {
-                Text(stringResource(R.string.mistake_line, moveText(m.mine, labels), moveText(m.best, labels), fmt1(m.loss)), fontSize = 12.sp)
-            }
+        if (level > 0) Text(stringResource(R.string.fb_better, moveText(f.best, labels)), color = l.ink, style = Words.body)
+    }
+}
+
+@Composable
+private fun HintNote(h: HintUi, labels: Labels, onClose: () -> Unit) {
+    val l = look
+    NoteBox(l.card, onClose) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Pic(R.drawable.ic_bulb, 24.dp, l.anorText)
+            Text(moveText(h.move, labels), Modifier.weight(1f), l.ink, style = Words.name)
         }
-        if (end.kozel >= 0) {
-            Text(stringResource(R.string.kozel_is, labels.player(end.kozel, teams)), color = Gold, fontWeight = FontWeight.Bold)
+        if (h.beatPercent >= 0) Text(stringResource(R.string.hint_beat, h.beatPercent), color = l.ink, style = Words.small)
+        if (h.move.type == uz.burkozel.engine.Move.UP || h.move.type == uz.burkozel.engine.Move.DOWN) Text(stringResource(R.string.hint_table, h.tablePoints), color = l.ink, style = Words.small)
+        Text(stringResource(R.string.hint_gap, fmt1(h.gap), h.samples), color = l.inkSoft, style = Words.small)
+    }
+}
+
+@Composable
+private fun ColumnScope.RoundEnd(end: RoundEndUi, labels: Labels, teams: Boolean, onNext: () -> Unit, onRestart: () -> Unit, onBack: () -> Unit) {
+    val l = look
+    val other = if (end.sides.size == 2) labels.side(end.sides[1], teams) else ""
+    val title = when {
+        end.kozel == 0 -> stringResource(R.string.end_me_kozel)
+        end.kozel > 0 -> stringResource(R.string.end_kozel, labels.side(end.kozel, teams))
+        end.penalties.all { it == 0 } -> stringResource(R.string.end_even)
+        end.penalties[0] == 0 -> stringResource(R.string.end_mine)
+        end.sides.size == 2 && end.penalties[1] == 0 -> stringResource(R.string.end_his, other)
+        else -> stringResource(R.string.end_round)
+    }
+    RoundPage(
+        stringResource(R.string.round_n, end.roundNo), title,
+        end.sides.mapIndexed { i, s -> Side(labels.side(s, teams), end.totals[i], end.points[i], end.penalties[i], end.seenPoints[i]) },
+        if (end.buraPlayer >= 0) stringResource(R.string.end_bura, labels.player(end.buraPlayer, teams)) else "",
+    )
+    var details by remember(end) { mutableStateOf(false) }
+    val v = end.verdict
+    if (v != null) Slip {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pic(if (v.passed) R.drawable.ic_check else R.drawable.ic_wrong, 24.dp, if (v.passed) l.good else l.bad)
+            Text(stringResource(if (v.passed) R.string.step_passed else R.string.step_failed), Modifier.weight(1f), if (v.passed) l.good else l.bad, style = Words.strong)
+            if (v.passed) Stars(v.stars, 24.dp)
         }
-        val v = end.verdict
-        if (v != null) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(if (v.passed) R.string.step_passed else R.string.step_failed),
-                color = if (v.passed) GoodGreen else BadRed,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-            )
-            if (v.passed) {
-                Row {
-                    repeat(3) { i ->
-                        Icon(Icons.Filled.Star, contentDescription = null, tint = if (i < v.stars) Gold else MaterialTheme.colorScheme.surfaceVariant)
-                    }
-                }
-            }
-            for (reason in v.reasons) {
-                val res = when (reason) {
+        for (reason in v.reasons) Text(
+            stringResource(
+                when (reason) {
                     FailReason.QUIZ_ACCURACY -> R.string.fail_quiz
                     FailReason.TOO_FEW_QUESTIONS -> R.string.fail_few
                     FailReason.DECISION_LOSS -> R.string.fail_loss
                     FailReason.PENALTY -> R.string.fail_penalty
                 }
-                Text(stringResource(res), fontSize = 13.sp, color = BadRed)
+            ),
+            Modifier.padding(top = 6.dp), l.ink, style = Words.small,
+        )
+    }
+    if (details) Slip {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.session_decisions, end.decisions, end.mistakes, fmt1(end.avgLoss)), color = l.ink, style = Words.small)
+            if (end.quizTotal > 0) Text(stringResource(R.string.session_quiz, end.quizCorrect, end.quizTotal), color = l.ink, style = Words.small)
+            if (end.mistakeList.isNotEmpty()) {
+                Divider()
+                Text(stringResource(R.string.mistakes_title), color = l.ink, style = Words.strong)
+                for (m in end.mistakeList) Text(stringResource(R.string.mistake_line, moveText(m.mine, labels), moveText(m.best, labels), fmt1(m.loss)), color = l.ink, style = Words.small)
             }
         }
-        Spacer(Modifier.height(6.dp))
-        if (!end.sessionDone) {
-            Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.next_round)) }
-        } else {
-            Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.play_again)) }
-            OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.back)) }
-        }
+    } else if (end.decisions > 0) BigButton(stringResource(R.string.end_details), { details = true }, Modifier.fillMaxWidth(), Tone.SOFT, icon = R.drawable.ic_learn, height = 50.dp)
+    if (!end.sessionDone) BigButton(stringResource(R.string.next_round), onNext, Modifier.fillMaxWidth()) else {
+        BigButton(stringResource(R.string.play_again), onRestart, Modifier.fillMaxWidth())
+        BigButton(stringResource(R.string.end_home), onBack, Modifier.fillMaxWidth(), Tone.SOFT)
     }
 }
+

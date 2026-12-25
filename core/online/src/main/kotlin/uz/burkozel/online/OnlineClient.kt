@@ -34,6 +34,9 @@ class OnlineClient(private val session: Session, relays: List<Relay> = Relays.PU
         poke()
     }
 
+    /** Another network: connect again at once. */
+    fun reconnect() = links.forEach { it.reconnect() }
+
     private fun report() {
         onLink(online)
         session.connected()

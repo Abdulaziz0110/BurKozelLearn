@@ -28,6 +28,7 @@ object Relays {
     val PUBLIC: List<Relay> = listOf(
         Relay("emqx", listOf(Endpoint("broker.emqx.io", 8883), Endpoint("broker.emqx.io", 8084, webSocket = true))),
         Relay("hivemq", listOf(Endpoint("broker.hivemq.com", 8883), Endpoint("broker.hivemq.com", 8884, webSocket = true))),
+        Relay("emqx-cn", listOf(Endpoint("broker-cn.emqx.io", 8883), Endpoint("broker-cn.emqx.io", 8084, webSocket = true))),
         Relay("eclipse", listOf(Endpoint("mqtt.eclipseprojects.io", 443, webSocket = true), Endpoint("mqtt.eclipseprojects.io", 8883))),
         Relay("mosquitto", listOf(Endpoint("test.mosquitto.org", 8886), Endpoint("test.mosquitto.org", 8081, webSocket = true))),
     )
@@ -78,6 +79,13 @@ class MqttLink(
             nudged = true
             wake.notifyAll()
         }
+    }
+
+    /** The phone has moved to another network: the old connection is dead even if nobody has said so. */
+    fun reconnect() {
+        val s = socket
+        Thread { quietly(s) }.apply { isDaemon = true }.start()
+        nudge()
     }
 
     fun close() {

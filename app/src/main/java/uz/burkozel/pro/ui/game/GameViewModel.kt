@@ -16,7 +16,9 @@ import kotlinx.coroutines.withContext
 import uz.burkozel.engine.Ai
 import uz.burkozel.engine.Cards
 import uz.burkozel.engine.Coach
+import uz.burkozel.engine.Ev
 import uz.burkozel.engine.Evaluation
+import uz.burkozel.engine.Events
 import uz.burkozel.engine.Game
 import uz.burkozel.engine.Grader
 import uz.burkozel.engine.Move
@@ -24,21 +26,19 @@ import uz.burkozel.engine.QType
 import uz.burkozel.engine.Question
 import uz.burkozel.engine.QuestionFactory
 import uz.burkozel.engine.SessionStats
+import uz.burkozel.engine.TableView
 import uz.burkozel.engine.Verdict
+import uz.burkozel.online.NumberedEv
 import uz.burkozel.pro.GameSpec
 import uz.burkozel.pro.data.Repository
-import uz.burkozel.pro.ui.Answer
-import uz.burkozel.pro.ui.AnswerResult
-import uz.burkozel.pro.ui.BoardUi
-import uz.burkozel.pro.ui.boardOf
-import uz.burkozel.pro.ui.grade
+import uz.burkozel.pro.ui.parts.Answer
+import uz.burkozel.pro.ui.parts.AnswerResult
+import uz.burkozel.pro.ui.parts.grade
 import java.util.Random
 
 data class HintUi(val move: Move, val ev: Double, val gap: Double, val beatPercent: Int, val tablePoints: Int, val samples: Int)
 
 data class FeedbackUi(val mine: Move, val best: Move, val loss: Double)
-
-data class EventUi(val player: Int, val move: Move)
 
 data class MistakeUi(val roundNo: Int, val mine: Move, val best: Move, val loss: Double)
 
@@ -62,15 +62,15 @@ data class RoundEndUi(
 )
 
 data class GameUi(
-    val board: BoardUi? = null,
+    val view: TableView? = null,
+    /** What has happened at the table, for showing it with movement. */
+    val events: List<NumberedEv> = emptyList(),
     val selected: Long = 0L,
     val highlight: Long = 0L,
     val tracker: Coach.Tracker? = null,
     val showScore: Boolean = false,
     val showTracker: Boolean = false,
     val myTurn: Boolean = false,
-    val k: Int = 0,
-    val maxLead: Int = 0,
     val canLead: Boolean = false,
     val canBeat: Boolean = false,
     val canDown: Boolean = false,
@@ -80,7 +80,6 @@ data class GameUi(
     val hint: HintUi? = null,
     val hintLoading: Boolean = false,
     val feedback: FeedbackUi? = null,
-    val lastEvent: EventUi? = null,
     val question: Question? = null,
     val answer: AnswerResult? = null,
     val roundEnd: RoundEndUi? = null,
@@ -116,7 +115,8 @@ class GameViewModel(
     private var hint: HintUi? = null
     private var hintLoading = false
     private var feedback: FeedbackUi? = null
-    private var lastEvent: EventUi? = null
+    private val events = ArrayList<NumberedEv>()
+    private var nextEvent = 0
     private var question: Question? = null
     private var answer: AnswerResult? = null
     private var roundEnd: RoundEndUi? = null
@@ -127,6 +127,9 @@ class GameViewModel(
     val ui: StateFlow<GameUi> = _ui.asStateFlow()
 
     val teams: Boolean get() = spec.teams
+
+    /** The table of this game, different from every other one. */
+    val key: Int = System.identityHashCode(this)
 
     init {
         newRound()
@@ -140,13 +143,18 @@ class GameViewModel(
         highlight = 0L
         hint = null
         feedback = null
-        lastEvent = null
         question = null
         answer = null
         roundEnd = null
+        note(listOf(Events.deal(game.round, 0)))
         version++
         publish()
         proceed()
+    }
+
+    private fun note(list: List<Ev>) {
+        for (e in list) events.add(NumberedEv(nextEvent++, e))
+        while (events.size > 40) events.removeAt(0)
     }
 
     private fun proceed() {
@@ -179,8 +187,10 @@ class GameViewModel(
 
     private fun applyMove(m: Move) {
         val p = game.round.turn
+        if (!Ai.isLegal(game.round, p, m)) return
+        val seen = Events.apply(game.round.copy(), m)[0]
         if (!game.play(m)) return
-        lastEvent = EventUi(p, m)
+        note(seen)
         if (p == 0) {
             selected = 0L
             highlight = 0L
@@ -279,11 +289,6 @@ class GameViewModel(
         publish()
     }
 
-    fun clearSelection() {
-        selected = 0L
-        publish()
-    }
-
     fun lead() = userMove(Move(Move.LEAD, selected))
     fun beat() = userMove(Move(Move.UP, selected))
     fun throwDown() = userMove(Move(Move.DOWN, selected))
@@ -366,6 +371,11 @@ class GameViewModel(
         publish()
     }
 
+    fun dismissHint() {
+        hint = null
+        publish()
+    }
+
     fun nextRound() {
         val end = roundEnd ?: return
         if (end.sessionDone) return
@@ -391,15 +401,14 @@ class GameViewModel(
         val free = myTurn && question == null
         val needTracker = spec.aids.showScore || spec.aids.showTracker
         _ui.value = GameUi(
-            board = boardOf(r),
+            view = TableView.of(r, 0),
+            events = ArrayList(events),
             selected = selected,
             highlight = highlight,
             tracker = if (needTracker) Coach.tracker(r, 0) else null,
             showScore = spec.aids.showScore,
             showTracker = spec.aids.showTracker,
             myTurn = myTurn,
-            k = r.k,
-            maxLead = r.maxLead(),
             canLead = free && !r.trickActive && r.isLegalLead(0, selected),
             canBeat = free && r.trickActive && r.isLegalResponse(0, selected, true),
             canDown = free && r.trickActive && r.isLegalResponse(0, selected, false),
@@ -409,7 +418,6 @@ class GameViewModel(
             hint = hint,
             hintLoading = hintLoading,
             feedback = feedback,
-            lastEvent = lastEvent,
             question = question,
             answer = answer,
             roundEnd = roundEnd,
