@@ -11,6 +11,8 @@ Paket `uz.burkozel.pro`, minSdk 26, target/compile 35. Modullar:
 - Kod olgan telefon hakam: qoidani `Round` tekshiradi. Mehmonga faqat u ko'rishi mumkin bo'lgan narsa boradi.
 - Tarqatish halol: mezbon avval o'z sonining muhrini yuboradi, keyin mehmon o'z sonini qo'shadi, koloda ikkalasidan chiqadi. Raund oxirida mehmon telefoni hammasini qayta tekshiradi ("Karta halol tarqatilgan").
 - Xabar yo'qolsa qaytariladi, ilova yopilsa o'yin fayldan davom etadi (24 soatgacha).
+- Cheklov: koloda mezbon telefonida turadi. Ilova uni ko'rsatmaydi, lekin o'zgartirilgan ilova ko'ra olishi mumkin.
+- Ochiq serverlardan EMQX, EMQX-CN va HiveMQ javob berdi (2026-12-25); Eclipse va Mosquitto javob bermadi, zaxira sifatida qoldi.
 - Yordam yo'q: maslahat, hisob, ochko, baho, savol onlayn stolda chiqmaydi (test bilan tekshiriladi).
 
 ## VERIFIED (avtomatik tekshirilgan)
