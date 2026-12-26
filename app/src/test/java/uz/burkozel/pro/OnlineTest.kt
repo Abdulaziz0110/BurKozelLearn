@@ -104,6 +104,19 @@ class OnlineTest {
 
     private fun canMove() = state?.view?.myTurn == true && state?.stage == Stage.PLAYING && state?.view?.hand?.let { h -> Cards.list(h).any { p.can(speak(it)) } } == true
 
+    private fun roundOver() = p.can("Keyingi raund") || p.can("Yana o'ynash")
+
+    private fun nextRound() = p.tap(if (p.can("Keyingi raund")) "Keyingi raund" else "Yana o'ynash")
+
+    /** Waits until I may move. A round may also end before that, when the friend has a bura at once. */
+    private fun awaitTurn(what: String) {
+        while (true) {
+            p.until(60_000, what) { canMove() || roundOver() }
+            if (canMove()) return
+            nextRound()
+        }
+    }
+
     private fun shot(k: String, name: String) = p.save("$k-$name")
 
     @Test
@@ -143,7 +156,7 @@ class OnlineTest {
         p.until(what = "o'yin") { state?.stage == Stage.PLAYING }
         p.pass(350)
         shot(k, "04-dealing")
-        p.until(what = "birinchi navbat") { canMove() }
+        awaitTurn("birinchi navbat")
         shot(k, "05-turn")
         assertFalse("yordam bo'lmasligi kerak", p.shows("Maslahat") || p.shows("Hisob"))
         // a word to the friend and back
@@ -177,18 +190,19 @@ class OnlineTest {
             if (n == 5) shot(k, "10-moving")
         }
         friend?.pause = true
-        p.until(60_000, "raund oxiri") { p.can("Keyingi raund") || p.can("Yana o'ynash") }
+        p.until(60_000, "raund oxiri") { roundOver() }
         p.pass(2600)
         shot(k, "11-end")
-        p.tap("Keyingi raund")
+        val played = state?.round
+        nextRound()
         p.pass(200)
         if (state?.friendReady == false && state?.stage == Stage.ROUND_END) {
             assertTrue(p.seen("Bobur kutilmoqda"))
             shot(k, "12-ready")
         }
         friend?.pause = false
-        p.until(what = "ikkinchi raund") { state?.round == 2 && state?.stage == Stage.PLAYING }
-        p.until(what = "ikkinchi raund navbati") { canMove() }
+        p.until(what = "keyingi raund") { state?.round != played }
+        awaitTurn("keyingi raund navbati")
         // relay goes away: the game says so and continues afterwards
         relay.stop()
         p.until(60_000, "uzilish xabari") { p.seen("Internet yo'q") }

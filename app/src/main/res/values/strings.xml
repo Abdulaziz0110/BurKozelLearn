@@ -266,7 +266,10 @@
     <string name="wait_text">Kodni do\'stingizga yuboring. U \"Kod yozish\"ni bosib kiritadi.</string>
     <string name="wait_friend">Do\'st kutilmoqda</string>
     <string name="share">Yuborish</string>
-    <string name="share_text">Burkozel o\'ynaymiz! Kod: %1$s\nIlovada \"Kod yozish\"ni bosing.\nIlova: %2$s</string>
+    <string name="share_text">Burkozel o\'ynaymiz! Kod: %1$s\nIlovada \"Kod yozish\"ni bosing.</string>
+    <string name="no_app">Do\'stingizda ilova yo\'qmi?</string>
+    <string name="send_app">Ilovani yuborish</string>
+    <string name="send_app_failed">Yuborib bo\'lmadi. Telefonda bo\'sh joy borligini tekshiring.</string>
     <string name="copy_code">Kodni nusxalash</string>
     <string name="connecting">Internetga ulanmoqda</string>
     <string name="joining_title">Do\'st qidirilmoqda</string>

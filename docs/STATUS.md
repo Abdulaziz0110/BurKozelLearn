@@ -22,6 +22,7 @@ Paket `uz.burkozel.pro`, minSdk 26, target/compile 35. Modullar:
 - Ochiq serverlar GitHub kompyuteridan (`internet` ishi, har build'da): natija logda "JONLI" qatorlarida.
 - Ekranlar (Robolectric, telefonsiz): kod olish, kutish, o'yin, so'z yuborish, internet uzilishi, raund oxiri, kozelgacha o'yin, chiqish; bot bilan 2, 3, 4 kishi va 2 ga 2; hamma mashq turi; sozlamalar.
 - Karta harakati: 24 ta to'liq o'yinda harakatdan keyingi stol haqiqiy holatga aynan teng, ko'rinmasligi kerak bo'lgan karta stolda yo'q.
+- Do'stga yuborish: kod matnida havola yo'q, "Ilovani yuborish" o'rnatilgan APK'ning aynan o'zini beradi.
 - Eski bazadan (1-versiya) yangilanish, zaxira va tiklash, yangilovchi (kichik server bilan), ranglar farqi kamida 4,5:1.
 
 ## IMPLEMENTED-UNVERIFIED (haqiqiy telefonda sinalmagan)
