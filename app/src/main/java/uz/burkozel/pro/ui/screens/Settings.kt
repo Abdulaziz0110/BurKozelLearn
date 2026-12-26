@@ -27,6 +27,7 @@ import uz.burkozel.pro.ui.LocalApp
 import uz.burkozel.pro.ui.look.Words
 import uz.burkozel.pro.ui.look.look
 import uz.burkozel.pro.ui.online.NameSheet
+import uz.burkozel.pro.ui.online.rememberSendApp
 import uz.burkozel.pro.ui.parts.BigButton
 import uz.burkozel.pro.ui.parts.BottomSheet
 import uz.burkozel.pro.ui.parts.Choice
@@ -53,7 +54,11 @@ fun SettingsScreen(onBack: () -> Unit) {
     androidx.compose.foundation.layout.Box {
         Page(stringResource(R.string.settings_title), onBack) {
             Scroll {
-                Slip { LinkRow(stringResource(R.string.name_label), { naming = true }, icon = R.drawable.ic_users, value = o.name.ifEmpty { stringResource(R.string.dash) }) }
+                Slip {
+                    LinkRow(stringResource(R.string.name_label), { naming = true }, icon = R.drawable.ic_users, value = o.name.ifEmpty { stringResource(R.string.dash) })
+                    Divider()
+                    LinkRow(stringResource(R.string.send_app), rememberSendApp(), icon = R.drawable.ic_share, next = false)
+                }
                 Slip {
                     Toggle(stringResource(R.string.set_sound), o.sound, { v -> app.prefs.change { it.copy(sound = v) } }, icon = if (o.sound) R.drawable.ic_sound else R.drawable.ic_mute)
                     Divider()

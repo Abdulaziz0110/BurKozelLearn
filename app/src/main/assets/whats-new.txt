@@ -1,4 +1,2 @@
-Do'st bilan internetda ikki kishilik o'yin: "Kod olish"ni bosing va kodni yuboring.
-Kartalar endi harakatlanadi: tarqatish, yurish, ko'zir ochilishi, bura.
-Butun ko'rinish yangi: anor rangli stol, yangi kartalar, daftarda chiziladigan echki.
-Ilova endi o'zi yangilanadi. Oldingi natijalaringiz joyida.
+Ilovani do'stingizga to'g'ridan-to'g'ri yuborsangiz bo'ladi: Sozlamalar, "Ilovani yuborish".
+Kod bilan ketadigan matn qisqardi, unda havola yo'q.

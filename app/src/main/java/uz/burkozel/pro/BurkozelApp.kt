@@ -40,6 +40,9 @@ class AppContainer(private val context: Context, val problems: Problems) {
     /** A game with bots is on the screen. */
     var inGame = false
 
+    /** Another application is reading the file of this one: an update has to wait until the user is back. */
+    var sharing = false
+
     private val newsFlow = MutableStateFlow<List<String>>(emptyList())
 
     /** What is new in this version; not empty only right after an update. */
@@ -50,7 +53,7 @@ class AppContainer(private val context: Context, val problems: Problems) {
         hub.tell = bell::tell
         hub.keepAlive = { OnlineService.start(context) }
         hub.asleep = { OnlineService.stop(context) }
-        updater.playing = { inGame || hub.active }
+        updater.playing = { inGame || sharing || hub.active }
         if (prefs.version != BuildConfig.VERSION_CODE) {
             val p = context.packageManager.getPackageInfo(context.packageName, 0)
             if (p.lastUpdateTime != p.firstInstallTime) newsFlow.value = readNews()
@@ -75,6 +78,7 @@ class AppContainer(private val context: Context, val problems: Problems) {
 
     /** The application has come to the screen. */
     fun shown() {
+        sharing = false
         hub.show(true)
         if (!resumed) {
             resumed = true

@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,13 +70,15 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import uz.burkozel.engine.Cards
 import uz.burkozel.engine.Move
 import uz.burkozel.online.OnlineState
 import uz.burkozel.online.Room
 import uz.burkozel.online.Stage
-import uz.burkozel.pro.BuildConfig
 import uz.burkozel.pro.R
+import uz.burkozel.pro.data.APK_TYPE
+import uz.burkozel.pro.data.appFile
 import uz.burkozel.pro.online.spaced
 import uz.burkozel.pro.ui.LocalApp
 import uz.burkozel.pro.ui.game.Controls
@@ -109,9 +112,6 @@ import uz.burkozel.pro.ui.table.TableScene
 import uz.burkozel.pro.ui.table.rememberTable
 import uz.burkozel.pro.ui.table.velvet
 
-/** Permanent address of the newest version. */
-const val APK_LINK = "https://github.com/${BuildConfig.REPO}/releases/latest/download/Burkozel.apk"
-
 /** Asks for the name once; [onDone] is called after it has been stored. */
 @Composable
 fun NameSheet(open: Boolean, onClose: () -> Unit, onDone: () -> Unit) {
@@ -139,6 +139,26 @@ fun NameSheet(open: Boolean, onClose: () -> Unit, onDone: () -> Unit) {
             },
         )
         BigButton(stringResource(R.string.save), { save() }, Modifier.fillMaxWidth(), enabled = ok)
+    }
+}
+
+/** Sends the application itself as a file: a friend needs no address and no account for it. */
+@Composable
+fun rememberSendApp(): () -> Unit {
+    val app = LocalApp.current
+    val context = LocalContext.current
+    val title = stringResource(R.string.send_app)
+    val failed = stringResource(R.string.send_app_failed)
+    return {
+        app.scope.launch {
+            val uri = appFile(context)
+            if (uri == null) Toast.makeText(context, failed, Toast.LENGTH_LONG).show() else {
+                app.sharing = true
+                val send = Intent(Intent.ACTION_SEND).setType(APK_TYPE).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                send.clipData = ClipData.newRawUri(null, uri)
+                context.startActivity(Intent.createChooser(send, title))
+            }
+        }
     }
 }
 
@@ -252,7 +272,7 @@ private fun HostWaiting(s: OnlineState, links: Int, onBack: () -> Unit, onCancel
         }
     }
     BackHandler(onBack = onBack)
-    val message = stringResource(R.string.share_text, spaced(s.code), APK_LINK)
+    val message = stringResource(R.string.share_text, spaced(s.code))
     val chooser = stringResource(R.string.share)
     var copied by remember { mutableStateOf(false) }
     Page(stringResource(R.string.wait_title), onBack) {
@@ -267,6 +287,10 @@ private fun HostWaiting(s: OnlineState, links: Int, onBack: () -> Unit, onCancel
                 copied = true
             }, Modifier.fillMaxWidth(), Tone.SOFT, icon = if (copied) R.drawable.ic_check else R.drawable.ic_copy)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LinkState(links, stringResource(R.string.wait_friend)) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.no_app), color = l.inkSoft)
+                BigButton(stringResource(R.string.send_app), rememberSendApp(), Modifier.fillMaxWidth(), Tone.SOFT, icon = R.drawable.ic_share)
+            }
             Box(Modifier.fillMaxWidth().height(200.dp).clip(Corners.medium).velvet(), contentAlignment = Alignment.Center) { Shuffle() }
         }
         BigButton(stringResource(R.string.cancel), onCancel, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 14.dp), Tone.SOFT)
