@@ -228,7 +228,8 @@ try:
     b = friend('host', 'Sardor', '2', '1'); need(until(lambda: 'KOD ' in b.told(), 30), 'the friend has a code'); code = re.search(r'KOD (\d{6})', b.told()).group(1)
     tap('Kod yozish')
     for d in code:
-        tap(d, scroll=0)
+        # the same digit may already stand in the code above the keys
+        touch(*center(button(nodes(), d) or fail('no key ' + d)))
     shot('11-kod'); tap('Kirish'); need(until(lambda: 'PLAYING' in b.told(), 90), 'the phone joins by the code'); play(['Keyingi raund', "Yana o'ynash", 'chiqdi'], 'guest round'); time.sleep(1); shot('12-mehmon'); need(until(lambda: any('chiqdi' in x for x in texts()), 60), 'the host has left'); tap('Bosh sahifa')
 
     # pictures
