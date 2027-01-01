@@ -119,7 +119,7 @@ class GameTest {
             assertTrue(turns < 200)
         }
         if (p.can("Bosh sahifa")) p.tap("Bosh sahifa") else p.back()
-        p.until(what = "bosh sahifa") { p.can("O'ynash") }
+        p.until(what = "bosh sahifa") { p.can("O'ynash") || p.can("Yangi o'yin") }
     }
 
     @Test

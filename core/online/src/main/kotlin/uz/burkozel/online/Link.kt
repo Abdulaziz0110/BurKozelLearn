@@ -12,6 +12,7 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketAddress
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -34,6 +35,12 @@ interface Link {
     fun close()
 }
 
+/**
+ * One network of the phone in which friends may be near. A phone with mobile internet sends everything there by itself,
+ * so a socket for the Wi-Fi next to it has to be tied to that network.
+ */
+class Way(val places: () -> List<InetAddress>, val udp: (DatagramSocket) -> Unit = {}, val tcp: (Socket) -> Unit = {})
+
 /** The way through a public relay on the internet. */
 internal class RelayLink(relay: Relay, room: Room, host: Boolean, onMessage: (ByteArray) -> Unit, onChange: () -> Unit) : Link {
     private val target = room.topic(!host)
@@ -52,20 +59,20 @@ internal class RelayLink(relay: Relay, room: Room, host: Boolean, onMessage: (By
  * Friends in one Wi-Fi, or around one phone that shares its network, find each other without internet:
  * the guest asks aloud for the room, the host answers with the door to knock on. What goes through the door is sealed as everywhere.
  */
-internal object Lan {
+object Lan {
     /** Where the question is heard; the next one is taken when another application holds the first. */
-    val PORTS = intArrayOf(47825, 47826, 47827)
-    const val MAX = 64 * 1024
+    internal val PORTS = intArrayOf(47825, 47826, 47827)
+    internal const val MAX = 64 * 1024
     private val ASK = "burkozel?".toByteArray()
     private val TELL = "burkozel!".toByteArray()
 
-    fun ask(room: Room): ByteArray = ASK + room.place.toByteArray()
-    fun tell(room: Room, port: Int): ByteArray = TELL + room.place.toByteArray() + byteArrayOf((port shr 8).toByte(), port.toByte())
+    internal fun ask(room: Room): ByteArray = ASK + room.place.toByteArray()
+    internal fun tell(room: Room, port: Int): ByteArray = TELL + room.place.toByteArray() + byteArrayOf((port shr 8).toByte(), port.toByte())
 
-    fun isAsk(p: DatagramPacket, room: Room) = body(p).contentEquals(ask(room))
+    internal fun isAsk(p: DatagramPacket, room: Room) = body(p).contentEquals(ask(room))
 
     /** Port in an answer about this room, else 0. */
-    fun port(p: DatagramPacket, room: Room): Int {
+    internal fun port(p: DatagramPacket, room: Room): Int {
         val b = body(p)
         val head = TELL + room.place.toByteArray()
         if (b.size != head.size + 2 || !b.copyOf(head.size).contentEquals(head)) return 0
@@ -73,6 +80,9 @@ internal object Lan {
     }
 
     private fun body(p: DatagramPacket) = p.data.copyOfRange(p.offset, p.offset + p.length)
+
+    /** Without knowledge about the networks the system decides itself. */
+    fun ways(): List<Way> = listOf(Way(::everywhere))
 
     /** Everybody in the networks of this phone; the first address of a network is the phone that shares it. */
     fun everywhere(): List<InetAddress> {
@@ -104,7 +114,7 @@ internal object Lan {
         false
     }
 
-    fun quietly(c: AutoCloseable?) {
+    internal fun quietly(c: AutoCloseable?) {
         try {
             c?.close()
         } catch (e: IOException) {
@@ -168,7 +178,10 @@ private class Pipe(private val socket: Socket, private val name: String) {
 }
 
 /** The host waits for friends in the same network. */
-internal class LanHost(private val room: Room, private val onMessage: (ByteArray) -> Unit, private val onChange: () -> Unit, private val ports: IntArray = Lan.PORTS) : Link {
+internal class LanHost(
+    private val room: Room, private val onMessage: (ByteArray) -> Unit, private val onChange: () -> Unit,
+    private val ways: () -> List<Way> = Lan::ways, private val ports: IntArray = Lan.PORTS,
+) : Link {
     private val pipes = CopyOnWriteArrayList<Pipe>()
 
     @Volatile
@@ -218,7 +231,7 @@ internal class LanHost(private val room: Room, private val onMessage: (ByteArray
                     val p = DatagramPacket(buf, buf.size)
                     s.receive(p)
                     val port = door?.localPort ?: continue
-                    if (Lan.isAsk(p, room)) Lan.tell(room, port).let { s.send(DatagramPacket(it, it.size, p.socketAddress)) }
+                    if (Lan.isAsk(p, room)) answer(Lan.tell(room, port), p.socketAddress)
                 }
             } catch (e: IOException) {
                 // another network: listen again
@@ -226,6 +239,18 @@ internal class LanHost(private val room: Room, private val onMessage: (ByteArray
             } finally {
                 s.close()
             }
+        }
+    }
+
+    /** Through every network: only one of them leads back to the friend. */
+    private fun answer(text: ByteArray, to: SocketAddress) {
+        for (w in ways()) try {
+            DatagramSocket().use {
+                w.udp(it)
+                it.send(DatagramPacket(text, text.size, to))
+            }
+        } catch (e: IOException) {
+            // not this one
         }
     }
 
@@ -273,8 +298,10 @@ internal class LanHost(private val room: Room, private val onMessage: (ByteArray
 /** The guest looks for the host in the same network. */
 internal class LanGuest(
     private val room: Room, private val onMessage: (ByteArray) -> Unit, private val onChange: () -> Unit,
-    private val ports: IntArray = Lan.PORTS, private val places: () -> List<InetAddress> = Lan::everywhere,
+    private val ways: () -> List<Way> = Lan::ways, private val ports: IntArray = Lan.PORTS,
 ) : Link {
+    private class Door(val at: InetSocketAddress, val way: Way)
+
     @Volatile
     private var closed = false
 
@@ -282,18 +309,18 @@ internal class LanGuest(
     private var pipe: Pipe? = null
     private val wake = Object()
     private var woken = false
+    private var misses = 0
 
     override val online get() = pipe != null
     override val about get() = if (online) "Wi-Fi: mezbon topildi" else "Wi-Fi: qidirilmoqda"
 
     override fun start() = Thread({
-        var misses = 0
         while (!closed) {
             try {
-                val at = find()
-                if (at != null) {
+                val d = find()
+                if (d != null) {
                     misses = 0
-                    talk(at)
+                    talk(d)
                 } else misses++
             } catch (e: IOException) {
                 misses++
@@ -302,25 +329,36 @@ internal class LanGuest(
             }
             synchronized(wake) {
                 // the first half a minute often, then rarely: the friend may be in another town
-                if (!woken && !closed) wake.wait(if (misses < 20) 300L else 4000L)
+                if (!woken && !closed) wake.wait(if (misses < 20) 300L else if (misses < 60) 4000L else 20_000L)
                 woken = false
             }
         }
     }, "lan-guest").apply { isDaemon = true }.start()
 
-    private fun find(): InetSocketAddress? {
-        DatagramSocket().use { s ->
-            s.broadcast = true
-            s.soTimeout = 250
-            val q = Lan.ask(room)
-            for (a in places()) for (p in ports) try {
-                s.send(DatagramPacket(q, q.size, a, p))
-            } catch (e: IOException) {
-                // this way is closed
+    private fun find(): Door? {
+        val q = Lan.ask(room)
+        val ears = ArrayList<kotlin.Pair<DatagramSocket, Way>>()
+        try {
+            for (w in ways()) {
+                val s = DatagramSocket()
+                ears.add(s to w)
+                try {
+                    w.udp(s)
+                    s.broadcast = true
+                    s.soTimeout = 60
+                } catch (e: IOException) {
+                    // the network has just gone
+                    continue
+                }
+                for (a in w.places()) for (p in ports) try {
+                    s.send(DatagramPacket(q, q.size, a, p))
+                } catch (e: IOException) {
+                    // this way is closed
+                }
             }
             val buf = ByteArray(200)
             val end = System.nanoTime() + 1_200_000_000L
-            while (!closed && System.nanoTime() < end) {
+            while (!closed && System.nanoTime() < end) for ((s, w) in ears) {
                 val p = DatagramPacket(buf, buf.size)
                 try {
                     s.receive(p)
@@ -328,16 +366,24 @@ internal class LanGuest(
                     continue
                 }
                 val port = Lan.port(p, room)
-                if (port != 0) return InetSocketAddress(p.address, port)
+                if (port != 0) return Door(InetSocketAddress(p.address, port), w)
             }
+        } finally {
+            ears.forEach { it.first.close() }
         }
         return null
     }
 
-    private fun talk(at: InetSocketAddress) {
+    private fun talk(d: Door) {
         val s = Socket()
-        s.connect(at, 3000)
-        s.tcpNoDelay = true
+        try {
+            d.way.tcp(s)
+            s.connect(d.at, 3000)
+            s.tcpNoDelay = true
+        } catch (e: IOException) {
+            Lan.quietly(s)
+            throw e
+        }
         val p = Pipe(s, "lan-out")
         pipe = p
         if (closed) p.close()
@@ -356,6 +402,7 @@ internal class LanGuest(
 
     override fun nudge() = synchronized(wake) {
         woken = true
+        misses = 0
         wake.notifyAll()
     }
 

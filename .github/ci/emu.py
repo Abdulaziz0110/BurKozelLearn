@@ -1,0 +1,240 @@
+"""Installs the built APK in an Android emulator and plays with it like a person. A friend on this computer joins over the real internet.
+
+Expects: apk/Burkozel.apk, friend.jar, old/Burkozel.apk (the released version before, optional). Pictures go to ciout/.
+"""
+import glob, os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+OUT = 'ciout'; os.makedirs(OUT, exist_ok=True)
+PKG = 'uz.burkozel.pro'; CARD = re.compile(r"^(pika|chillak|g'isht|chervi) (olti|yetti|sakkiz|to'qqiz|valet|dama|qirol|o'n|tuz)$")
+passed, notes = [], []
+
+
+def adb(*a, wait=180):
+    return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=wait, errors='replace').stdout
+
+
+def sh(*a):
+    return adb('shell', *a)
+
+
+def nodes():
+    for _ in range(8):
+        sh('uiautomator', 'dump', '/sdcard/u.xml'); raw = sh('cat', '/sdcard/u.xml')
+        try:
+            return list(ET.fromstring(raw[raw.index('<?xml'):].strip()).iter('node'))
+        except Exception:
+            time.sleep(1)
+    return []
+
+
+def center(n):
+    a = [int(x) for x in re.findall(r'\d+', n.get('bounds'))]
+    return (a[0] + a[2]) // 2, (a[1] + a[3]) // 2
+
+
+def names(n):
+    return [x for x in (n.get('text'), n.get('content-desc')) if x]
+
+
+def texts(ns=None):
+    return [x for n in (ns or nodes()) for x in names(n)]
+
+
+def match(n, text, exact):
+    return any((x == text) if exact else (text.lower() in x.lower()) for x in names(n))
+
+
+def shot(name):
+    with open('%s/%s.png' % (OUT, name), 'wb') as f:
+        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+
+
+def fail(m):
+    shot('fail'); raise SystemExit('FAIL %s\n%s' % (m, texts()))
+
+
+def wait(text, t=40, exact=False):
+    end = time.time() + t
+    while time.time() < end:
+        for n in nodes():
+            if match(n, text, exact):
+                return n
+        time.sleep(0.4)
+    fail('not found: ' + text)
+
+
+def touch(x, y):
+    sh('input', 'tap', str(x), str(y)); time.sleep(0.7)
+
+
+W, H = [int(x) for x in re.search(r'(\d+)x(\d+)', sh('wm', 'size')).groups()]
+
+
+def swipe(x1, y1, x2, y2, ms=300):
+    sh('input', 'swipe', *[str(int(v)) for v in (x1 * W, y1 * H, x2 * W, y2 * H)], str(ms))
+
+
+def tap(text, exact=True, scroll=4):
+    for i in range(scroll + 1):
+        found = [n for n in nodes() if match(n, text, exact)]
+        if found:
+            touch(*center(found[0])); return
+        swipe(.5, .7, .5, .42); time.sleep(0.6)
+    fail('cannot tap: ' + text)
+
+
+def back():
+    sh('input', 'keyevent', 'KEYCODE_BACK'); time.sleep(0.9)
+
+
+def write(text):
+    sh('input', 'text', text.replace(' ', '%s').replace("'", "\\'")); time.sleep(0.6)
+
+
+def need(c, m):
+    if not c:
+        fail(m)
+    passed.append(m); print('PASS', m, flush=True)
+
+
+def soft(c, m, more=''):
+    (passed if c else notes).append(m); print('PASS' if c else 'NOTE', m, '|' if more else '', str(more)[:300].replace('\n', ' / '), flush=True)
+
+
+def start():
+    sh('am', 'start', '-W', '-n', PKG + '/.MainActivity'); time.sleep(1)
+
+
+def hand(ns):
+    return [n for n in ns if n.get('clickable') == 'true' and CARD.match(n.get('content-desc') or '')]
+
+
+def cards(ns=None):
+    return sorted(n.get('content-desc') for n in hand(ns or nodes()))
+
+
+def button(ns, text):
+    """A button that can be pressed now: the words lie inside of it."""
+    for n in ns:
+        if n.get('clickable') == 'true' and n.get('enabled') == 'true' and any(match(x, text, True) for x in n.iter('node')):
+            return n
+    return None
+
+
+def move():
+    """One legal move with the fingers. Returns False when it was not my turn."""
+    ns = nodes(); h = hand(ns)
+    if not h:
+        return False
+    b = button(ns, 'BURA!')
+    if b is not None:
+        touch(*center(b)); return True
+    lead = not any(match(n, 'Bosish', True) for n in ns)
+    for c in h:
+        touch(*center(c)); ns = nodes(); b = button(ns, 'Yurish' if lead else 'Bosish')
+        if b is not None:
+            touch(*center(b)); return True
+        again = [n for n in hand(ns) if n.get('content-desc') == c.get('content-desc')]
+        if not again:
+            return False
+        touch(*center(again[0]))
+    for c in h:
+        b = button(nodes(), 'Yopiq tashlash')
+        if b is not None:
+            touch(*center(b)); return True
+        touch(*center(c))
+    b = button(nodes(), 'Yopiq tashlash')
+    if b is not None:
+        touch(*center(b))
+    return b is not None
+
+
+def play(until, what, limit=420):
+    """Plays until one of the words is on the screen."""
+    end = time.time() + limit; n = 0
+    while time.time() < end:
+        t = texts()
+        if any(w in x for w in until for x in t):
+            return n
+        if move():
+            n += 1
+        else:
+            time.sleep(0.5)
+    fail('did not end: ' + what)
+
+
+def friend(*args):
+    log = open('%s/friend-%s.txt' % (OUT, args[0]), 'w+')
+    p = subprocess.Popen(['java', '-jar', 'friend.jar', *args], stdout=log, stderr=subprocess.STDOUT, text=True)
+    p.told = lambda: open(log.name).read()
+    return p
+
+
+def until(fn, t=30):
+    end = time.time() + t
+    while time.time() < end:
+        if fn():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+api = int(sh('getprop', 'ro.build.version.sdk').strip()); print('Android API', api)
+try:
+    sh('settings', 'put', 'global', 'hide_error_dialogs', '1'); sh('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed'); time.sleep(12)
+    old = glob.glob('old/*.apk'); new = 'apk/Burkozel.apk'
+    if old:
+        print(adb('install', old[0])); start(); wait('Kod olish'); shot('00-eski')
+        tap('Kod olish'); wait('Ismingiz nima?'); write('Abdulaziz'); tap('Saqlash'); wait('kutilmoqda')
+        if api >= 33:
+            time.sleep(1.5); tap('Allow', scroll=0)
+        tap('Bekor qilish'); tap("O'rganish"); tap('Boshlash'); time.sleep(1); tap("O'qidim"); wait('1 / 33'); need(True, 'the old version remembers a lesson and the name')
+        need('Success' in adb('install', '-r', new), 'installs over the old version')
+    else:
+        need('Success' in adb('install', new), 'installs')
+    start()
+    if old:
+        wait('Nima yangi'); time.sleep(1); shot('01-yangiliklar'); need(True, 'news are shown after the update'); tap('Yaxshi')
+        tap("O'rganish"); wait('1 / 33'); need(True, 'the progress is still there'); tap("O'yin")
+    wait('Kod olish'); time.sleep(1); shot('02-boshi')
+
+    # a game with bots that is left and continued
+    tap("O'ynash"); need(until(lambda: cards(), 60), 'the cards are dealt'); shot('03-qol')
+    for _ in range(2):
+        need(until(move, 60), 'a move')
+    need(until(lambda: cards(), 60), 'the next turn comes'); time.sleep(1); h = cards(); back(); wait('Davom ettirish'); shot('04-tugamagan')
+    sh('am', 'force-stop', PKG); start(); tap('Davom ettirish'); need(until(lambda: cards(), 60), 'the game goes on after the application has been killed'); time.sleep(1); soft(cards() == h, 'with the same cards', (h, cards())); back()
+
+    # a table for three: a friend from the internet and a bot
+    tap('3 kishi'); tap('Kod olish')
+    if not old:
+        wait('Ismingiz nima?'); write('Abdulaziz'); tap('Saqlash')
+    wait('kutilmoqda'); time.sleep(1.5)
+    if not old and api >= 33:
+        tap('Allow', scroll=0)
+    code = ''.join(re.findall(r'\d', next(x for x in texts() if x.startswith('Kod: ')))); need(len(code) == 6, 'there is a code'); shot('05-kutish')
+    a = friend('join', code, 'Bobur', '2'); wait('Bobur', 90); shot('06-dost-keldi'); need(True, 'a friend comes over the internet')
+    tap('Botlar bilan boshlash'); need(until(lambda: cards() or any('o\'ylayapti' in x for x in texts()), 90), 'the game with a friend and a bot begins'); shot('07-oyin')
+    play(['Keyingi raund', "Yana o'ynash"], 'online round'); time.sleep(3); shot('08-raund'); need('halol True' in a.told(), 'the friend has checked the cards')
+    sh('input', 'keyevent', 'KEYCODE_HOME'); time.sleep(3); need('Burkozel' in sh('dumpsys', 'notification', '--noredact') or PKG in sh('dumpsys', 'notification'), 'the game stays alive behind another application'); start()
+    tap('Keyingi raund' if any('Keyingi raund' in x for x in texts()) else "Yana o'ynash"); play(['Keyingi raund', "Yana o'ynash", 'chiqdi'], 'second round'); shot('09-ikkinchi')
+    need(until(lambda: 'KETDI' in a.told(), 60), 'the friend has played two rounds'); need(until(lambda: any('chiqdi' in x for x in texts()), 60), 'the screen says that the friend has left'); shot('10-ketdi'); tap('Bosh sahifa')
+
+    # the other way: the friend has the code
+    b = friend('host', 'Sardor', '2', '1'); need(until(lambda: 'KOD ' in b.told(), 30), 'the friend has a code'); code = re.search(r'KOD (\d{6})', b.told()).group(1)
+    tap('Kod yozish')
+    for d in code:
+        tap(d, scroll=0)
+    shot('11-kod'); tap('Kirish'); need(until(lambda: 'PLAYING' in b.told(), 90), 'the phone joins by the code'); play(['Keyingi raund', "Yana o'ynash", 'chiqdi'], 'guest round'); time.sleep(1); shot('12-mehmon'); need(until(lambda: any('chiqdi' in x for x in texts()), 60), 'the host has left'); tap('Bosh sahifa')
+
+    # pictures
+    sh('cmd', 'uimode', 'night', 'yes'); time.sleep(2); start(); time.sleep(1); shot('20-qorongi'); tap('Natijalar'); time.sleep(1); shot('21-natijalar'); tap("O'yin")
+    sh('settings', 'put', 'system', 'font_scale', '1.3'); time.sleep(3); start(); time.sleep(1); shot('22-katta'); sh('settings', 'put', 'system', 'font_scale', '1.0'); sh('cmd', 'uimode', 'night', 'no'); time.sleep(2)
+    start(); sh('svc', 'wifi', 'disable'); sh('svc', 'data', 'disable'); time.sleep(3); tap('2 kishi'); tap('Kod olish'); wait("Internet yo'q", 40); shot('23-internetsiz'); need(True, 'without internet it says what to do'); tap('Bekor qilish'); sh('svc', 'wifi', 'enable'); sh('svc', 'data', 'enable')
+    crash = adb('logcat', '-d', '-b', 'crash'); need(PKG not in crash, 'no crashes')
+    print('ALL PASSED', len(passed), '| NOTES', notes)
+finally:
+    with open(OUT + '/log.txt', 'w') as f:
+        f.write('\n'.join(passed) + '\n--- notes\n' + '\n'.join(notes) + '\n--- crash\n' + adb('logcat', '-d', '-b', 'crash')[-8000:])
+        f.write('\n---\n' + '\n'.join(l for l in adb('logcat', '-d').splitlines() if re.search(r'burkozel|AndroidRuntime', l))[-20000:])

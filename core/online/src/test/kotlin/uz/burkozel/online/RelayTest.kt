@@ -81,8 +81,8 @@ class RelayTest {
         val room = Room(Room.newCode())
         val a = HostSession(room, "Bir") { }
         val b = GuestSession(room, "Ikki") { }
-        val ca = OnlineClient(a, relaysA, near = false)
-        val cb = OnlineClient(b, relaysB, near = false)
+        val ca = OnlineClient(a, relaysA, near = null)
+        val cb = OnlineClient(b, relaysB, near = null)
         ca.start()
         cb.start()
         try {

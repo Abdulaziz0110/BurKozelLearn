@@ -17,14 +17,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uz.burkozel.engine.Cards
+import uz.burkozel.engine.Game
 import uz.burkozel.engine.Move
 import uz.burkozel.online.GuestSession
 import uz.burkozel.online.HostSession
+import uz.burkozel.online.Lan
 import uz.burkozel.online.OnlineClient
 import uz.burkozel.online.Relays
 import uz.burkozel.online.Room
 import uz.burkozel.online.Session
 import uz.burkozel.online.Stage
+import uz.burkozel.pro.online.Near
 import kotlin.concurrent.thread
 
 /** The whole way of two friends: code, waiting, table, end. One of them uses the screen, the other one is a second real client. */
@@ -42,8 +45,8 @@ class OnlineTest {
     private fun speak(c: Int) = names[Cards.suit(c)] + " " + ranks[Cards.rank(c)]
 
     /** The other phone. Plays and goes on by itself. */
-    private inner class Friend(val session: Session) {
-        val client = OnlineClient(session, relay.relays).also { it.start() }
+    private inner class Friend(val session: Session, near: Boolean = false) {
+        val client = OnlineClient(session, if (near) emptyList() else relay.relays, if (near) Lan::ways else null, { Game.chooseBotMove(it, 0, 1) }).also { it.start() }
 
         @Volatile
         var pause = false
@@ -65,11 +68,17 @@ class OnlineTest {
             }
         }
 
+        init {
+            friends.add(this)
+        }
+
         fun close() {
             closed = true
             client.close()
         }
     }
+
+    private val friends = ArrayList<Friend>()
 
     @Before
     fun start() {
@@ -80,7 +89,8 @@ class OnlineTest {
 
     @After
     fun stop() {
-        friend?.close()
+        friends.forEach { it.close() }
+        Near.pretend = null
         rule.runOnUiThread { p.app.hub.leave() }
         relay.stop()
         AppContainer.relays = Relays.PUBLIC
@@ -160,11 +170,11 @@ class OnlineTest {
         shot(k, "05-turn")
         assertFalse("yordam bo'lmasligi kerak", p.shows("Maslahat") || p.shows("Hisob"))
         // a word to the friend and back
-        p.press("Do'stga so'z")
+        p.press("So'z aytish")
         p.pass(500)
         shot(k, "06-words")
         p.tap("Salom!")
-        p.until(what = "so'z yetdi") { friend?.session?.state?.reactId == 1 }
+        p.until(what = "so'z yetdi") { friend?.session?.state?.friend?.reactId == 1 }
         friend?.session?.react(1)
         p.until(what = "do'st so'zi") { p.seen("Zo'r!") }
         p.pass(300)
@@ -196,7 +206,7 @@ class OnlineTest {
         val played = state?.round
         nextRound()
         p.pass(200)
-        if (state?.friendReady == false && state?.stage == Stage.ROUND_END) {
+        if (state?.friend?.ready == false && state?.stage == Stage.ROUND_END) {
             assertTrue(p.seen("Bobur kutilmoqda"))
             shot(k, "12-ready")
         }
@@ -205,10 +215,10 @@ class OnlineTest {
         awaitTurn("keyingi raund navbati")
         // relay goes away: the game says so and continues afterwards
         relay.stop()
-        p.until(60_000, "uzilish xabari") { p.seen("Internet yo'q") }
+        p.until(60_000, "uzilish xabari") { p.seen("Aloqa uzildi") }
         shot(k, "13-offline")
         relay.start()
-        p.until(60_000, "qayta ulanish") { p.app.hub.links.value > 0 && !p.seen("Internet yo'q") }
+        p.until(60_000, "qayta ulanish") { p.app.hub.links.value > 0 && !p.seen("Aloqa uzildi") }
         move()
         p.pass(400)
         p.back()
@@ -253,7 +263,7 @@ class OnlineTest {
         p.until(what = "natija saqlandi") { runBlocking { p.app.repo.online.first() }.size == 1 }
         val g = runBlocking { p.app.repo.online.first() }.first()
         assertEquals("Muhammadali aka", g.friend)
-        assertEquals(s?.result?.kozel == 1, g.won)
+        assertEquals(s?.result?.kozel != 0, g.won)
         assertEquals(s?.totals, listOf(g.myPenalty, g.friendPenalty))
         // the friend leaves
         f.client.leave()
@@ -262,6 +272,147 @@ class OnlineTest {
         shot(k, "04-left")
         p.tap("Bosh sahifa")
         p.until(what = "bosh sahifa") { p.can("Kod olish") }
+    }
+
+    /** Plays through the screen until the end of this round. */
+    private fun playRound(k: String) {
+        var n = 0
+        while (true) {
+            p.until(90_000, "navbat yoki yakun") { canMove() || roundOver() }
+            if (roundOver()) break
+            n++
+            if (n == 1) shot(k, "05-turn")
+            move()
+            p.pass(350)
+            if (n == 3) shot(k, "06-moving")
+            assertTrue(n < 60)
+        }
+        p.pass(2600)
+        shot(k, "07-end")
+    }
+
+    /** Two friends come one after another; the game begins by itself when the last chair is taken. */
+    @Test
+    fun threeFriends() = three("t", 1)
+
+    @Test
+    @Config(qualifiers = "w320dp-h600dp-xhdpi")
+    fun threeFriendsOnSmallScreen() = three("ts", 2)
+
+    private fun three(k: String, theme: Int) {
+        p.app.prefs.change { it.copy(name = "Abdulaziz", speed = 2, theme = theme) }
+        p.first { it == "3 kishi" }
+        p.tap("Kod olish")
+        p.until(what = "kod") { state?.stage == Stage.WAITING && p.app.hub.links.value > 0 }
+        p.pass(600)
+        shot(k, "01-empty")
+        assertTrue(p.seen("2 joy bo'sh"))
+        val code = state?.code ?: ""
+        val a = Friend(GuestSession(Room(code), "Bobur") {})
+        p.until(what = "birinchi do'st") { p.seen("Bobur") }
+        p.until(what = "botlar bilan boshlash") { p.can("Botlar bilan boshlash") }
+        p.pass(600)
+        shot(k, "02-one-came")
+        val b = Friend(GuestSession(Room(code), "Muhammadali aka") {})
+        p.until(what = "o'yin") { state?.stage == Stage.PLAYING }
+        p.pass(1500)
+        shot(k, "04-dealing")
+        playRound(k)
+        assertEquals(3, state?.totals?.size)
+        // one of them leaves: a bot plays for him, the game goes on
+        b.client.leave()
+        p.until(what = "bot o'tirdi") { state?.players?.any { it.bot } == true }
+        nextRound()
+        p.until(60_000, "keyingi raund") { state?.stage == Stage.PLAYING }
+        a.session.react(5)
+        p.until(what = "so'z") { p.seen("Ha-ha!") }
+        awaitTurn("bot bilan navbat")
+        p.pass(300)
+        shot(k, "08-with-bot")
+        p.back()
+        p.pass(500)
+        assertTrue(p.seen("Bobur bilan o'yin"))
+        p.tap("Chiqish")
+        p.until(what = "do'st xabar oldi") { a.session.state.stage == Stage.LEFT }
+    }
+
+    /** Two against two with one friend: he becomes the partner by a touch, bots take the other chairs. */
+    @Test
+    fun pairsWithBots() {
+        val k = "p"
+        p.app.prefs.change { it.copy(name = "Abdulaziz", speed = 2) }
+        p.first { it == "2 ga 2" }
+        // the friend panel is the first one with this choice
+        assertEquals(3, p.app.prefs.now.table)
+        p.tap("Kod olish")
+        p.until(what = "kod") { state?.stage == Stage.WAITING && p.app.hub.links.value > 0 }
+        val a = Friend(GuestSession(Room(state?.code ?: ""), "Bobur") {})
+        p.until(what = "do'st") { p.can("Bobur") }
+        p.pass(500)
+        shot(k, "01-opponent")
+        p.tap("Bobur")
+        p.until(what = "sherik") { state?.players?.get(2)?.name == "Bobur" }
+        p.pass(600)
+        shot(k, "02-partner")
+        p.tap("Botlar bilan boshlash")
+        p.until(60_000, "o'yin") { state?.stage == Stage.PLAYING }
+        playRound(k)
+        assertEquals(2, state?.totals?.size)
+        assertEquals(2, state?.result?.points?.size)
+        assertEquals(true, a.session.state.result?.fair)
+    }
+
+    /** The screen belongs to a guest at a table for four. */
+    @Test
+    fun guestAtBigTable() {
+        val k = "q"
+        p.app.prefs.change { it.copy(name = "Abdulaziz", speed = 2) }
+        val code = Room.newCode()
+        val h = Friend(HostSession(Room(code), "Bobur", 4, true) {})
+        p.tap("Kod yozish")
+        for (d in code) p.tap(d.toString())
+        p.tap("Kirish")
+        p.until(what = "kutish xonasi") { state?.stage == Stage.LOBBY }
+        p.pass(700)
+        assertTrue(p.seen("O'yinni Bobur boshlaydi"))
+        shot(k, "01-lobby")
+        val c = Friend(GuestSession(Room(code), "Sardor") {})
+        p.until(what = "uchinchi") { p.seen("Sardor") }
+        rule.runOnUiThread { (h.session as HostSession).begin() }
+        p.until(60_000, "o'yin") { state?.stage == Stage.PLAYING }
+        playRound(k)
+        assertEquals(true, state?.result?.fair)
+        p.back()
+        p.pass(400)
+        shot(k, "08-leave")
+        assertTrue(p.seen("O'rningizda bot o'ynaydi"))
+        p.tap("Chiqish")
+        p.until(what = "o'rniga bot") { h.session.state.players.count { it.bot } == 2 }
+        assertEquals(1, c.session.state.players.count { it.name == "Sardor" })
+    }
+
+    /** No server answers; the friend is in the same Wi-Fi. */
+    @Test
+    fun withoutInternet() {
+        val k = "w"
+        relay.stop()
+        Near.pretend = true
+        p.app.prefs.change { it.copy(name = "Abdulaziz", speed = 2, table = 0) }
+        p.tap("Kod olish")
+        p.until(what = "kod") { state?.stage == Stage.WAITING }
+        p.pass(6000)
+        p.until(what = "Wi-Fi haqida so'z") { p.seen("Shu Wi-Fi") }
+        shot(k, "01-wifi")
+        Near.pretend = false
+        p.pass(3000)
+        p.until(what = "maslahat") { p.seen("Wi-Fi tarqating") }
+        shot(k, "02-nothing")
+        Near.pretend = null
+        Friend(GuestSession(Room(state?.code ?: ""), "Bobur") {}, near = true)
+        p.until(60_000, "internetsiz o'yin") { state?.stage == Stage.PLAYING }
+        assertEquals(1, p.app.hub.links.value)
+        awaitTurn("navbat")
+        move()
     }
 
     @Test

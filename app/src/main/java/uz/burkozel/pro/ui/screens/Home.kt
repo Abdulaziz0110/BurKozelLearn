@@ -34,6 +34,8 @@ import uz.burkozel.engine.Cards
 import uz.burkozel.online.OnlineState
 import uz.burkozel.online.Stage
 import uz.burkozel.pro.R
+import uz.burkozel.pro.data.SavedGame
+import uz.burkozel.pro.data.SavedGames
 import uz.burkozel.pro.data.SettingsEntity
 import uz.burkozel.pro.online.spaced
 import uz.burkozel.pro.ui.LocalApp
@@ -47,6 +49,7 @@ import uz.burkozel.pro.ui.online.NameSheet
 import uz.burkozel.pro.ui.parts.BigButton
 import uz.burkozel.pro.ui.parts.BottomSheet
 import uz.burkozel.pro.ui.parts.Choice
+import uz.burkozel.pro.ui.parts.Divider
 import uz.burkozel.pro.ui.parts.Head
 import uz.burkozel.pro.ui.parts.LinkRow
 import uz.burkozel.pro.ui.parts.Pic
@@ -85,8 +88,10 @@ fun HomeTab(sheets: HomeSheets, onOpen: (String) -> Unit, modifier: Modifier = M
     val online by app.hub.state.collectAsStateWithLifecycle()
     val stored by app.repo.settings.collectAsStateWithLifecycle<SettingsEntity?>(initialValue = null)
     val scope = rememberCoroutineScope()
+    val options by app.prefs.options.collectAsStateWithLifecycle()
     val host = {
-        app.hub.host()
+        val t = app.prefs.now.table
+        app.hub.host(if (t == 3) 4 else t + 2, t == 3)
         onOpen(Routes.ONLINE)
     }
     fun named(f: () -> Unit) {
@@ -100,9 +105,13 @@ fun HomeTab(sheets: HomeSheets, onOpen: (String) -> Unit, modifier: Modifier = M
                 RoundIcon(R.drawable.ic_gear, stringResource(R.string.settings_title), { onOpen(Routes.SETTINGS) }, Modifier.offset(x = 8.dp))
             }
             UpdateBanner()
-            FriendPanel(online?.takeIf { it.stage != Stage.LEFT }, { onOpen(Routes.ONLINE) }, { named(host) }, { named { onOpen(Routes.JOIN) } })
+            FriendPanel(online?.takeIf { it.stage != Stage.LEFT }, options.table, { t -> app.prefs.change { it.copy(table = t) } }, { onOpen(Routes.ONLINE) }, { named(host) }) { named { onOpen(Routes.JOIN) } }
             val s = stored
-            if (s != null) BotPanel(s, { n -> scope.launch { app.repo.saveSettings(n) } }, { sheets.help = true }) { onOpen(Routes.FREE) }
+            val left by app.games.all.collectAsStateWithLifecycle()
+            if (s != null) BotPanel(s, left[SavedGames.FREE], { n -> scope.launch { app.repo.saveSettings(n) } }, { sheets.help = true }, { onOpen(Routes.FREE) }) {
+                app.games.drop(SavedGames.FREE)
+                onOpen(Routes.FREE)
+            }
             Slip(onClick = { onOpen(Routes.DAILY) }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Pic(R.drawable.ic_timer, 28.dp, l.anorText)
@@ -119,24 +128,28 @@ fun HomeTab(sheets: HomeSheets, onOpen: (String) -> Unit, modifier: Modifier = M
 
 /** Piece of the table with cards on it: the way to a friend. */
 @Composable
-private fun FriendPanel(game: OnlineState?, onOpen: () -> Unit, onHost: () -> Unit, onJoin: () -> Unit) {
+private fun FriendPanel(game: OnlineState?, table: Int, onTable: (Int) -> Unit, onOpen: () -> Unit, onHost: () -> Unit, onJoin: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(Corners.medium).velvet()) {
-        Box(Modifier.fillMaxWidth().height(112.dp).clipToBounds(), contentAlignment = Alignment.TopCenter) { Fan() }
+        Box(Modifier.fillMaxWidth().height(104.dp).clipToBounds(), contentAlignment = Alignment.TopCenter) { Fan() }
         Column(Modifier.fillMaxWidth().background(Velvet.deep).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (game == null) {
                 Text(stringResource(R.string.friend_title), color = Velvet.text, style = Words.title)
+                Choice(modes(), table, onTable, velvet = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     BigButton(stringResource(R.string.friend_host), onHost, Modifier.weight(1f), Tone.SAFFRON)
                     BigButton(stringResource(R.string.friend_join), onJoin, Modifier.weight(1f), Tone.VELVET)
                 }
             } else {
-                val waiting = game.stage == Stage.WAITING || game.stage == Stage.JOINING
-                Text(if (waiting) stringResource(R.string.card_code, spaced(game.code)) else stringResource(R.string.card_game, game.friend?.name ?: ""), color = Velvet.text, style = Words.title)
+                val waiting = game.stage == Stage.WAITING || game.stage == Stage.JOINING || game.stage == Stage.LOBBY
+                val free = game.players.count { it.empty }
+                Text(if (waiting) stringResource(R.string.card_code, spaced(game.code)) else stringResource(R.string.card_game, game.friends.joinToString(", ") { it.name }), color = Velvet.text, style = Words.title)
                 Text(
                     when {
+                        waiting && game.players.size > 2 -> stringResource(R.string.seat_free, free)
                         waiting -> stringResource(R.string.wait_friend)
                         game.view?.myTurn == true && game.stage == Stage.PLAYING -> stringResource(R.string.note_turn)
-                        else -> stringResource(R.string.card_score, game.totals[0], game.totals[1])
+                        game.totals.size == 2 -> stringResource(R.string.card_score, game.totals[0], game.totals[1])
+                        else -> stringResource(R.string.card_mine, game.totals[0])
                     },
                     color = Velvet.textSoft, style = Words.body,
                 )
@@ -163,16 +176,27 @@ private fun Fan() {
 }
 
 @Composable
-private fun BotPanel(s: SettingsEntity, onChange: (SettingsEntity) -> Unit, onHelp: () -> Unit, onPlay: () -> Unit) {
-    val mode = if (s.players == 4 && s.teams) 3 else s.players.coerceIn(2, 4) - 2
+private fun modes() = listOf(R.string.mode_2, R.string.mode_3, R.string.mode_4, R.string.mode_team).map { stringResource(it) }
+
+@Composable
+private fun BotPanel(s: SettingsEntity, left: SavedGame?, onChange: (SettingsEntity) -> Unit, onHelp: () -> Unit, onContinue: () -> Unit, onPlay: () -> Unit) {
+    fun mode(players: Int, teams: Boolean) = if (players == 4 && teams) 3 else players.coerceIn(2, 4) - 2
+    val mode = mode(s.players, s.teams)
+    val l = look
     Slip {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Head(stringResource(R.string.bots_title))
-            Choice(listOf(R.string.mode_2, R.string.mode_3, R.string.mode_4, R.string.mode_team).map { stringResource(it) }, mode, { onChange(s.copy(players = if (it == 3) 4 else it + 2, teams = it == 3)) })
+            if (left != null) {
+                Text(stringResource(R.string.saved_game, modes()[mode(left.players, left.teams)], left.round), color = l.inkSoft)
+                BigButton(stringResource(R.string.continue_game), onContinue, Modifier.fillMaxWidth(), icon = R.drawable.ic_play)
+                Divider(Modifier.padding(vertical = 4.dp))
+            }
+            Choice(modes(), mode, { onChange(s.copy(players = if (it == 3) 4 else it + 2, teams = it == 3)) })
             Choice(listOf(R.string.bot_easy, R.string.bot_medium, R.string.bot_strong).map { stringResource(it) }, s.botLevel.coerceIn(0, 2), { onChange(s.copy(botLevel = it)) })
             val on = listOf(s.showScore, s.showTracker, s.hints, s.feedback, s.quizRate > 0).count { it }
             LinkRow(stringResource(R.string.help_title), onHelp, icon = R.drawable.ic_sliders, value = if (on == 0) stringResource(R.string.help_none) else stringResource(R.string.help_some, on))
-            BigButton(stringResource(R.string.play), onPlay, Modifier.fillMaxWidth(), icon = R.drawable.ic_play)
+            if (left != null) BigButton(stringResource(R.string.new_game), onPlay, Modifier.fillMaxWidth(), Tone.SOFT)
+            else BigButton(stringResource(R.string.play), onPlay, Modifier.fillMaxWidth(), icon = R.drawable.ic_play)
         }
     }
 }

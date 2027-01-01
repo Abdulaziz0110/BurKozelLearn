@@ -1,2 +1,5 @@
-Ilovani do'stingizga to'g'ridan-to'g'ri yuborsangiz bo'ladi: Sozlamalar, "Ilovani yuborish".
-Kod bilan ketadigan matn qisqardi, unda havola yo'q.
+Do'stlar bilan endi 2, 3, 4 kishi yoki 2 ga 2 o'ynash mumkin. Kelmaganlar o'rniga bot o'ynaydi.
+Internet yo'q joyda ham: bitta Wi-Fi'dagi telefonlar bir-birini o'zi topadi.
+Bot bilan o'yindan chiqsangiz, o'sha joyidan davom etadi.
+Xato yurishni "Qaytarish" bilan qaytarib, yaxshirog'ini sinash mumkin.
+Do'stlaringiz ham shu versiyaga yangilashi kerak.

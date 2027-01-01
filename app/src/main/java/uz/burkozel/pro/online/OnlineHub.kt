@@ -29,8 +29,9 @@ import java.io.IOException
 /** News for a player who is not looking at the table. */
 sealed interface News {
     data class Came(val friend: String) : News
-    data class MyTurn(val friend: String) : News
-    data class RoundOver(val friend: String) : News
+    data object Started : News
+    data object MyTurn : News
+    data object RoundOver : News
     data class Gone(val friend: String) : News
 }
 
@@ -54,6 +55,8 @@ class OnlineHub(
 
     /** Number of servers that are connected now. */
     val links: StateFlow<Int> = linkFlow
+
+    val near = Near(context)
 
     /** Changes with every new game, so that the table knows that the cards are different ones. */
     var key: Int = 0
@@ -98,7 +101,7 @@ class OnlineHub(
         }
     }
 
-    fun host(code: String = Room.newCode()) = begin { HostSession(Room(code), name(), ::changed) }
+    fun host(size: Int = 2, teams: Boolean = false, code: String = Room.newCode()) = begin { HostSession(Room(code), name(), size, teams, ::changed) }
 
     fun join(code: String) = begin { GuestSession(Room(code), name(), ::changed) }
 
@@ -125,7 +128,8 @@ class OnlineHub(
     }
 
     private fun connect(s: Session) {
-        client = OnlineClient(s, relays()) { linkFlow.value = it }.also { it.start() }
+        near.listen(true)
+        client = OnlineClient(s, relays(), near::ways) { linkFlow.value = it }.also { it.start() }
     }
 
     /** Goes on with the stored game after the application has been closed. */
@@ -170,22 +174,27 @@ class OnlineHub(
         before = s
         flow.value = s
         if (s.stage == Stage.GAME_END && old?.stage != Stage.GAME_END) record(s)
-        if (!visible) {
-            val who = s.friend?.name ?: old?.friend?.name ?: ""
-            when {
-                old?.stage == Stage.WAITING && s.friend != null -> tell(News.Came(who))
-                s.stage == Stage.LEFT && old?.stage != Stage.LEFT -> tell(News.Gone(who))
-                s.stage == Stage.PLAYING && s.view?.myTurn == true && old?.view?.myTurn != true -> tell(News.MyTurn(who))
-                (s.stage == Stage.ROUND_END || s.stage == Stage.GAME_END) && old?.stage == Stage.PLAYING -> tell(News.RoundOver(who))
-                else -> Unit
-            }
+        if (!visible) tell(s, old)
+    }
+
+    /** What a player in another application has to know. */
+    private fun tell(s: OnlineState, old: OnlineState?) {
+        val came = s.friends.firstOrNull { f -> old != null && old.friends.none { it.name == f.name } }
+        when {
+            s.stage == Stage.LEFT -> if (old?.stage != Stage.LEFT) tell(News.Gone(s.gone))
+            s.host && came != null && (old?.stage == Stage.WAITING || s.stage == Stage.WAITING) -> tell(News.Came(came.name))
+            !s.host && old?.stage == Stage.LOBBY && s.stage != Stage.LOBBY -> tell(News.Started)
+            s.stage == Stage.PLAYING && s.view?.myTurn == true && old?.view?.myTurn != true -> tell(News.MyTurn)
+            (s.stage == Stage.ROUND_END || s.stage == Stage.GAME_END) && old?.stage == Stage.PLAYING -> tell(News.RoundOver)
+            else -> Unit
         }
     }
 
     private fun record(s: OnlineState) {
         val r = s.result ?: return
         // the number makes a repeated record of the same game harmless
-        val g = OnlineGame("$started-${s.code}-${s.game}", System.currentTimeMillis(), s.friend?.name ?: "", r.kozel == 1, s.totals[0], s.totals[1], s.round)
+        val who = s.friends.joinToString(", ") { it.name }
+        val g = OnlineGame("$started-${s.code}-${s.game}", System.currentTimeMillis(), who, r.kozel != 0, s.totals[0], s.totals.drop(1).max(), s.round)
         scope.launch { repo.recordOnline(g) }
     }
 
@@ -193,6 +202,12 @@ class OnlineHub(
     fun play(m: Move) = session?.play(m) ?: Unit
     fun ready() = session?.ready() ?: Unit
     fun react(i: Int) = session?.react(i) ?: Unit
+
+    /** The host does not wait any longer: bots take the empty seats. */
+    fun start() = (session as? HostSession)?.begin() ?: Unit
+
+    /** The host takes another friend as his partner. */
+    fun partner(seat: Int) = (session as? HostSession)?.swap(seat, 2) ?: Unit
 
     /** Ends the game for both. */
     fun leave() = drop()
@@ -206,6 +221,7 @@ class OnlineHub(
     }
 
     private fun drop() {
+        near.listen(false)
         val c = client
         client = null
         session = null
@@ -234,6 +250,7 @@ class OnlineHub(
             client?.close()
             client = null
             linkFlow.value = 0
+            near.listen(false)
             asleep()
         }
     }
@@ -244,7 +261,8 @@ class OnlineHub(
     /** For the problem report. */
     fun describe(): String {
         val s = flow.value ?: return ""
-        return "Onlayn: ${s.stage} ${if (s.host) "mezbon" else "mehmon"} do'st=${s.friend?.online}\n" + (client?.describe() ?: "uzilgan")
+        val who = s.players.drop(1).joinToString { "${it.kind}${if (it.online) "" else "-uzilgan"}" }
+        return "Onlayn: ${s.stage} ${if (s.host) "mezbon" else "mehmon"}, stol: $who, Wi-Fi: ${near.here()}\n" + (client?.describe() ?: "uzilgan")
     }
 
     companion object {

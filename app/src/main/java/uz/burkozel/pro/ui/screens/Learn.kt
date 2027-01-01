@@ -37,6 +37,7 @@ import uz.burkozel.pro.Level
 import uz.burkozel.pro.R
 import uz.burkozel.pro.Step
 import uz.burkozel.pro.StepKind
+import uz.burkozel.pro.data.SavedGame
 import uz.burkozel.pro.data.StepProgress
 import uz.burkozel.pro.ui.LocalApp
 import uz.burkozel.pro.ui.Routes
@@ -47,6 +48,7 @@ import uz.burkozel.pro.ui.parts.BigButton
 import uz.burkozel.pro.ui.parts.Meter
 import uz.burkozel.pro.ui.parts.Page
 import uz.burkozel.pro.ui.parts.Pic
+import uz.burkozel.pro.ui.parts.RoundIcon
 import uz.burkozel.pro.ui.parts.Scroll
 import uz.burkozel.pro.ui.parts.Slip
 import uz.burkozel.pro.ui.parts.Stars
@@ -64,6 +66,7 @@ fun LearnTab(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val done = Curriculum.allSteps.count { it.id in passed }
     val next = Curriculum.allSteps.firstOrNull { it.id !in passed }
     val current = next?.let { Curriculum.levelOf(it.id)?.number } ?: 0
+    val left by app.games.all.collectAsStateWithLifecycle()
     var opened by rememberSaveable(current) { mutableIntStateOf(current) }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item("title") { Text(stringResource(R.string.learn_title), Modifier.heightIn(min = 60.dp).padding(top = 14.dp), l.anorText, style = Words.hero) }
@@ -85,13 +88,13 @@ fun LearnTab(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
             }
         }
         items(Curriculum.levels, key = { it.number }) { level ->
-            LevelCard(level, progress, passed, opened == level.number, { opened = if (opened == level.number) 0 else level.number }, onOpen)
+            LevelCard(level, progress, passed, left, opened == level.number, { opened = if (opened == level.number) 0 else level.number }, app.games::drop, onOpen)
         }
     }
 }
 
 @Composable
-private fun LevelCard(level: Level, progress: Map<String, StepProgress>, passed: Set<String>, open: Boolean, onToggle: () -> Unit, onOpen: (String) -> Unit) {
+private fun LevelCard(level: Level, progress: Map<String, StepProgress>, passed: Set<String>, left: Map<String, SavedGame>, open: Boolean, onToggle: () -> Unit, onDrop: (String) -> Unit, onOpen: (String) -> Unit) {
     val l = look
     val ready = level.steps.count { it.id in passed }
     val unlocked = Curriculum.isUnlocked(level.steps.first().id, passed)
@@ -109,13 +112,13 @@ private fun LevelCard(level: Level, progress: Map<String, StepProgress>, passed:
             Pic(R.drawable.ic_down, 20.dp, l.inkSoft, Modifier.rotate(turn))
         }
         AnimatedVisibility(open) {
-            Column(Modifier.padding(bottom = 6.dp)) { for (s in level.steps) StepRow(s, progress[s.id], Curriculum.isUnlocked(s.id, passed), onOpen) }
+            Column(Modifier.padding(bottom = 6.dp)) { for (s in level.steps) StepRow(s, progress[s.id], left[s.id], Curriculum.isUnlocked(s.id, passed), onDrop, onOpen) }
         }
     }
 }
 
 @Composable
-private fun StepRow(s: Step, p: StepProgress?, unlocked: Boolean, onOpen: (String) -> Unit) {
+private fun StepRow(s: Step, p: StepProgress?, left: SavedGame?, unlocked: Boolean, onDrop: (String) -> Unit, onOpen: (String) -> Unit) {
     val l = look
     val done = p?.passed == true
     Row(
@@ -124,7 +127,11 @@ private fun StepRow(s: Step, p: StepProgress?, unlocked: Boolean, onOpen: (Strin
     ) {
         val icon = when { !unlocked -> R.drawable.ic_lock; s.kind == StepKind.LESSON -> R.drawable.ic_book; s.kind == StepKind.DRILL -> R.drawable.ic_pencil; else -> R.drawable.ic_cards }
         Pic(icon, 24.dp, if (unlocked) l.anorText else l.inkSoft)
-        Text(stringResource(s.title), Modifier.weight(1f), if (unlocked) l.ink else l.inkSoft, style = Words.body)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(s.title), color = if (unlocked) l.ink else l.inkSoft, style = Words.body)
+            if (left != null) Text(stringResource(R.string.saved_step, left.round), color = l.anorText, style = Words.small)
+        }
+        if (left != null) RoundIcon(R.drawable.ic_undo, stringResource(R.string.retry), { onDrop(s.id) })
         if (done) Stars(p?.stars ?: 0, 18.dp) else if (unlocked) Pic(R.drawable.ic_right, 20.dp, l.inkSoft)
     }
 }

@@ -13,8 +13,8 @@ import java.util.concurrent.ThreadLocalRandom
 class OnlineClient(
     private val session: Session,
     relays: List<Relay> = Relays.PUBLIC,
-    /** Also look for friends in the same Wi-Fi. */
-    near: Boolean = true,
+    /** Also look for friends in the same Wi-Fi; null = only through the relays. */
+    near: (() -> List<Way>)? = Lan::ways,
     private val think: (Round) -> Move = { Game.chooseBotMove(it, 2, ThreadLocalRandom.current().nextLong()) },
     private val onLink: (Int) -> Unit = {},
 ) {
@@ -28,7 +28,7 @@ class OnlineClient(
     private val head: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "bot").apply { isDaemon = true } }
 
     private val links: List<Link> = relays.map { RelayLink(it, session.room, session.host, ::receive, ::report) } +
-        if (!near) emptyList() else listOf(if (session.host) LanHost(session.room, ::receive, ::report) else LanGuest(session.room, ::receive, ::report))
+        if (near == null) emptyList() else listOf(if (session.host) LanHost(session.room, ::receive, ::report, near) else LanGuest(session.room, ::receive, ::report, near))
 
     /** Number of ways that are open now. */
     val online: Int get() = links.count { it.online }

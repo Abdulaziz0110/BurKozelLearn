@@ -37,6 +37,12 @@ class Game(val players: Int, val teams: Boolean, buriedVisible: Boolean, seed: L
         log.clear()
     }
 
+    /** The same with a known deck: for a game that is continued. */
+    fun deal(deck: IntArray, firstLeader: Int) {
+        round.dealFixed(deck, players, teams, firstLeader)
+        log.clear()
+    }
+
     /** Applies a legal move of the player to move and records finished tricks. Returns false if illegal. */
     fun play(m: Move): Boolean {
         val r = round

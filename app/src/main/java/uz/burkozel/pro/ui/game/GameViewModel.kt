@@ -31,6 +31,8 @@ import uz.burkozel.engine.Verdict
 import uz.burkozel.online.NumberedEv
 import uz.burkozel.pro.GameSpec
 import uz.burkozel.pro.data.Repository
+import uz.burkozel.pro.data.SavedGame
+import uz.burkozel.pro.data.SavedGames
 import uz.burkozel.pro.ui.parts.Answer
 import uz.burkozel.pro.ui.parts.AnswerResult
 import uz.burkozel.pro.ui.parts.grade
@@ -38,7 +40,8 @@ import java.util.Random
 
 data class HintUi(val move: Move, val ev: Double, val gap: Double, val beatPercent: Int, val tablePoints: Int, val samples: Int)
 
-data class FeedbackUi(val mine: Move, val best: Move, val loss: Double)
+/** [at] is the number of the move in the round. */
+data class FeedbackUi(val mine: Move, val best: Move, val loss: Double, val at: Int = 0, val canUndo: Boolean = false)
 
 data class MistakeUi(val roundNo: Int, val mine: Move, val best: Move, val loss: Double)
 
@@ -63,6 +66,9 @@ data class RoundEndUi(
 
 data class GameUi(
     val view: TableView? = null,
+    val teams: Boolean = false,
+    /** Another number means another table: nothing of the old picture is left. */
+    val table: Int = 0,
     /** What has happened at the table, for showing it with movement. */
     val events: List<NumberedEv> = emptyList(),
     val selected: Long = 0L,
@@ -91,16 +97,28 @@ data class GameUi(
     val saving: Boolean = false,
 )
 
+/** [specFor] gives the rules of a free game that has been left: another number of players may be chosen on the first page now. */
 class GameViewModel(
     private val repo: Repository,
+    private val saved: SavedGames,
     private val stepId: String?,
-    private val spec: GameSpec,
+    private var spec: GameSpec,
+    private val specFor: (SavedGame) -> GameSpec = { spec },
 ) : ViewModel() {
     private val rnd = Random(System.nanoTime())
-    private val game = Game(spec.players, spec.teams, spec.aids.buriedVisible, rnd.nextLong())
+    private var game = Game(spec.players, spec.teams, spec.aids.buriedVisible, rnd.nextLong())
     private var stats = SessionStats()
     private val totals = IntArray(4)
-    private val sides: List<Int> = if (spec.teams) listOf(0, 1) else (0 until spec.players).toList()
+    private var sides: List<Int> = sidesOf(spec)
+    private val saveId = stepId ?: SavedGames.FREE
+    private var deck = IntArray(36) { it }
+    private var first = 0
+    private val moves = ArrayList<Move>()
+    private var table = System.identityHashCode(this)
+    /** Number of my last move in this round, -1 before the first one. */
+    private var lastMine = -1
+    /** I have moved in this game: from now on it is worth keeping. */
+    private var touched = false
     private var roundNo = 0
     private var version = 0
     private var botJob: Job? = null
@@ -126,19 +144,90 @@ class GameViewModel(
     private val _ui = MutableStateFlow(GameUi())
     val ui: StateFlow<GameUi> = _ui.asStateFlow()
 
-    val teams: Boolean get() = spec.teams
-
-    /** The table of this game, different from every other one. */
-    val key: Int = System.identityHashCode(this)
-
     init {
-        newRound()
+        viewModelScope.launch {
+            val g = saved.load(saveId)
+            if (g == null || !goOn(g)) newRound()
+        }
+    }
+
+    private fun sidesOf(s: GameSpec) = if (s.teams) listOf(0, 1) else (0 until s.players).toList()
+
+    // ------------------------------------------------------------------ leaving and coming back
+    /** Brings back the table that has been left. False when it does not fit the rules any more. */
+    private fun goOn(g: SavedGame): Boolean {
+        val s = specFor(g)
+        if (s.players != g.players || s.teams != g.teams) return false
+        spec = s
+        sides = sidesOf(s)
+        game = Game(s.players, s.teams, s.aids.buriedVisible, rnd.nextLong())
+        deck = g.deck
+        first = g.first
+        if (!replay(g.moves)) return false
+        roundNo = g.round
+        for (i in totals.indices) totals[i] = g.totals[i]
+        stats = g.stats
+        mistakes.addAll(g.mistakes)
+        userTurns = g.userTurns
+        touched = true
+        publish()
+        proceed()
+        return true
+    }
+
+    /** Deals the same cards again and repeats the moves. */
+    private fun replay(list: List<Move>): Boolean {
+        game.deal(deck, first)
+        moves.clear()
+        for (m in list) {
+            if (!game.play(m)) return false
+            moves.add(m)
+        }
+        events.clear()
+        nextEvent = 0
+        lastMine = -1
+        table++
+        version++
+        selected = 0L
+        highlight = 0L
+        hint = null
+        hintLoading = false
+        feedback = null
+        question = null
+        answer = null
+        thinking = false
+        return true
+    }
+
+    /** Written after every change, so the game is never lost; one that has not been touched yet is not worth it. */
+    private fun store() {
+        if (touched) saved.save(
+            saveId, SavedGame(spec.players, spec.teams, spec.botLevel, roundNo, first, totals.toList(), stats.copy(), mistakes.toList(), userTurns, deck, moves.toList()),
+        )
+    }
+
+    /** Takes back my last move and everything after it: a mistake is a good moment to try again. */
+    fun undo() {
+        val f = feedback ?: return
+        if (!f.canUndo || roundEnd != null || game.round.over || f.at >= moves.size) return
+        botJob?.cancel()
+        replay(moves.subList(0, f.at).toList())
+        store()
+        publish()
+        proceed()
     }
 
     // ------------------------------------------------------------------ flow
     private fun newRound() {
         roundNo++
-        game.deal((roundNo - 1) % spec.players)
+        first = (roundNo - 1) % spec.players
+        deck = IntArray(36) { it }
+        for (i in 35 downTo 1) {
+            val j = rnd.nextInt(i + 1)
+            deck[i] = deck[j].also { deck[j] = deck[i] }
+        }
+        game.deal(deck, first)
+        moves.clear()
         selected = 0L
         highlight = 0L
         hint = null
@@ -148,6 +237,7 @@ class GameViewModel(
         roundEnd = null
         note(listOf(Events.deal(game.round, 0)))
         version++
+        store()
         publish()
         proceed()
     }
@@ -190,6 +280,7 @@ class GameViewModel(
         if (!Ai.isLegal(game.round, p, m)) return
         val seen = Events.apply(game.round.copy(), m)[0]
         if (!game.play(m)) return
+        moves.add(m)
         note(seen)
         if (p == 0) {
             selected = 0L
@@ -198,6 +289,7 @@ class GameViewModel(
             hintLoading = false
         }
         version++
+        store()
         publish()
         proceed()
     }
@@ -272,6 +364,7 @@ class GameViewModel(
                 mistakeList = mistakes.filter { it.roundNo == roundNo }.sortedByDescending { it.loss }.take(5),
             )
             if (sessionDone) {
+                saved.drop(saveId)
                 val id = stepId ?: "free"
                 repo.recordGame(id, spec.players, stats, verdict?.passed ?: true, System.currentTimeMillis())
                 if (stepId != null && verdict != null) repo.recordStep(stepId, verdict.passed, verdict.stars, stats.quizPercent())
@@ -301,6 +394,9 @@ class GameViewModel(
         val ev = evalJob
         val fresh = evalVersion == version
         val round = roundNo
+        val at = moves.size
+        lastMine = at
+        touched = true
         feedback = null
         applyMove(m)
         if (ev != null && fresh) {
@@ -309,8 +405,10 @@ class GameViewModel(
                 val loss = e.loss(m)
                 stats.addDecision(loss)
                 if (loss > Question.BEST_MOVE_TOLERANCE) mistakes.add(MistakeUi(round, m, e.best, loss))
-                if (spec.aids.feedback) {
-                    feedback = FeedbackUi(m, e.best, loss)
+                store()
+                // a newer move has its own remark
+                if (spec.aids.feedback && round == roundNo && at == lastMine) {
+                    feedback = FeedbackUi(m, e.best, loss, at, stepId == null && loss > Question.BEST_MOVE_TOLERANCE && !game.round.over)
                     publish()
                 }
             }
@@ -354,6 +452,7 @@ class GameViewModel(
         if (answer != null) return
         val ok = grade(q, a)
         stats.addAnswer(ok)
+        store()
         answer = AnswerResult(ok, a)
         viewModelScope.launch { repo.recordAnswer(q.type, ok) }
         publish()
@@ -384,6 +483,8 @@ class GameViewModel(
 
     fun restartSession() {
         botJob?.cancel()
+        saved.drop(saveId)
+        touched = false
         stats = SessionStats()
         for (i in totals.indices) totals[i] = 0
         mistakes.clear()
@@ -402,6 +503,8 @@ class GameViewModel(
         val needTracker = spec.aids.showScore || spec.aids.showTracker
         _ui.value = GameUi(
             view = TableView.of(r, 0),
+            teams = spec.teams,
+            table = table,
             events = ArrayList(events),
             selected = selected,
             highlight = highlight,

@@ -189,18 +189,19 @@ fun Slip(modifier: Modifier = Modifier, padding: Dp = 16.dp, onClick: (() -> Uni
     )
 }
 
-/** One choice of a few. */
+/** One choice of a few; [velvet] is the same on the table. */
 @Composable
-fun Choice(options: List<String>, chosen: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Choice(options: List<String>, chosen: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier, velvet: Boolean = false) {
     val l = look
-    Row(modifier.fillMaxWidth().clip(Corners.medium).background(l.soft).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val (ground, front, onFront) = if (velvet) Triple(Velvet.base, Velvet.text, Velvet.deep) else Triple(l.soft, l.ink, l.onAnor)
+    Row(modifier.fillMaxWidth().clip(Corners.medium).background(ground).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEachIndexed { i, o ->
             val on = i == chosen
-            val back by animateColorAsState(if (on) l.anor else Color.Transparent, tween(180), label = "choice")
+            val back by animateColorAsState(if (!on) Color.Transparent else if (velvet) Velvet.text else l.anor, tween(180), label = "choice")
             Box(
                 Modifier.weight(1f).heightIn(min = 46.dp).clip(Corners.small).background(back).selectable(on, role = Role.RadioButton) { onPick(i) }.padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
-            ) { Line(o, Words.strong, if (on) l.onAnor else l.ink) }
+            ) { Line(o, Words.strong, if (on) onFront else front) }
         }
     }
 }

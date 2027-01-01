@@ -77,6 +77,8 @@ data class OnlineState(
     val sending: Boolean = false,
     /** Name of the one who has left, for [Stage.LEFT]. */
     val gone: String = "",
+    /** Where the host sits, seen from here. */
+    val hostSeat: Int = 0,
 ) {
     val meReady: Boolean get() = players.firstOrNull()?.ready == true
 
@@ -853,7 +855,7 @@ class GuestSession(room: Room, name: String, changed: (OnlineState) -> Unit) : S
                 val kozel = if (m.phase != Phase.GAME_END) -1 else m.totals.indices.filter { m.totals[it] == m.totals[most] }.minByOrNull { side(m, it) } ?: -1
                 RoundResult(r.points.toList(), r.penalties.toList(), r.bura, kozel, fair)
             },
-            sending = pending != null, gone = gone ?: "",
+            sending = pending != null, gone = gone ?: "", hostSeat = m.players.size - m.seat,
         )
     }
 
