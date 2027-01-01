@@ -184,13 +184,19 @@ internal fun Joining(s: OnlineState, links: Int, onBack: () -> Unit, onOther: ()
 @Composable
 internal fun GuestWaiting(s: OnlineState, onLeave: () -> Unit) {
     BackHandler(onBack = onLeave)
-    val host = s.players.getOrNull(s.hostSeat)?.name.orEmpty()
+    val host = s.players.getOrNull(s.hostSeat)
+    val name = host?.name.orEmpty()
+    val gone = host?.online == false
     Page(stringResource(R.string.lobby_title), onLeave) {
         Scroll(18.dp) {
             SeatsTable(s, null)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-                Text(if (s.teams) stringResource(R.string.lobby_team, host) else stringResource(R.string.lobby_text), Modifier.weight(1f, fill = false), look.ink, style = Words.strong, textAlign = TextAlign.Center)
-                Waiting(look.anorText)
+                if (gone) Pic(R.drawable.ic_offline, 24.dp, look.bad)
+                Text(
+                    if (gone) stringResource(R.string.trouble_friend, name) else if (s.teams) stringResource(R.string.lobby_team, name) else stringResource(R.string.lobby_text),
+                    Modifier.weight(1f, fill = false), if (gone) look.bad else look.ink, style = Words.strong, textAlign = TextAlign.Center,
+                )
+                Waiting(if (gone) look.bad else look.anorText)
             }
         }
         BigButton(stringResource(R.string.leave_go), onLeave, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 14.dp), Tone.SOFT)
@@ -221,7 +227,9 @@ private fun Chair(who: Player, me: Boolean, mine: Boolean, modifier: Modifier) {
     AnimatedContent(who.kind to who.name, modifier, transitionSpec = { scaleIn(spring(0.5f, 380f), 0.5f) + fadeIn() togetherWith fadeOut(tween(120)) }, label = "chair") { (kind, name) ->
         val empty = kind == Player.Kind.EMPTY
         val ring = if (mine) look.saffron else if (empty) Velvet.textSoft.copy(alpha = 0.5f) else Velvet.text
-        Column(Modifier.width(92.dp).padding(vertical = 3.dp), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) {
+        // somebody who has lost the connection is a shadow on his chair
+        val seen = if (me || empty || who.online) 1f else 0.45f
+        Column(Modifier.width(92.dp).padding(vertical = 3.dp).graphicsLayer { alpha = seen }, Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) {
             Box(Modifier.size(46.dp).background(if (empty) Color.Transparent else Velvet.deep, CircleShape).border(2.dp, ring, CircleShape), contentAlignment = Alignment.Center) {
                 Pic(when (kind) { Player.Kind.EMPTY -> R.drawable.ic_chair; Player.Kind.BOT -> R.drawable.ic_robot; else -> R.drawable.ic_user }, 24.dp, if (empty) Velvet.textSoft else Velvet.text)
             }
