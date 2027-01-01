@@ -20,7 +20,7 @@ def sh(*a):
 
 def nodes():
     for _ in range(8):
-        sh('uiautomator', 'dump', '/sdcard/u.xml'); raw = sh('cat', '/sdcard/u.xml')
+        sh('rm', '-f', '/sdcard/u.xml'); sh('uiautomator', 'dump', '/sdcard/u.xml'); raw = sh('cat', '/sdcard/u.xml')
         try:
             return list(ET.fromstring(raw[raw.index('<?xml'):].strip()).iter('node'))
         except Exception:
@@ -219,7 +219,7 @@ try:
     code = ''.join(re.findall(r'\d', next(x for x in texts() if x.startswith('Kod: ')))); need(len(code) == 6, 'there is a code'); shot('05-kutish')
     a = friend('join', code, 'Bobur', '2'); wait('Bobur', 90); shot('06-dost-keldi'); need(True, 'a friend comes over the internet')
     tap('Botlar bilan boshlash'); need(until(lambda: cards() or any('o\'ylayapti' in x for x in texts()), 90), 'the game with a friend and a bot begins'); shot('07-oyin')
-    play(['Keyingi raund', "Yana o'ynash"], 'online round'); time.sleep(3); shot('08-raund'); need('halol True' in a.told(), 'the friend has checked the cards')
+    play(['Keyingi raund', "Yana o'ynash"], 'online round'); time.sleep(3); shot('08-raund'); need(until(lambda: 'halol true' in a.told(), 15), 'the friend has checked the cards')
     sh('input', 'keyevent', 'KEYCODE_HOME'); time.sleep(3); need('Burkozel' in sh('dumpsys', 'notification', '--noredact') or PKG in sh('dumpsys', 'notification'), 'the game stays alive behind another application'); start()
     tap('Keyingi raund' if any('Keyingi raund' in x for x in texts()) else "Yana o'ynash"); play(['Keyingi raund', "Yana o'ynash", 'chiqdi'], 'second round'); shot('09-ikkinchi')
     need(until(lambda: 'KETDI' in a.told(), 60), 'the friend has played two rounds'); need(until(lambda: any('chiqdi' in x for x in texts()), 60), 'the screen says that the friend has left'); shot('10-ketdi'); tap('Bosh sahifa')

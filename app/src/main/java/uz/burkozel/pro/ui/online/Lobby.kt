@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -246,6 +247,11 @@ private fun Chair(who: Player, me: Boolean, mine: Boolean, modifier: Modifier) {
 fun Shuffle(modifier: Modifier = Modifier) {
     val t = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
+        // a phone that saves the battery switches movement off: then the cards lie still instead of flickering
+        if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
+            t.snapTo(1f)
+            return@LaunchedEffect
+        }
         while (true) {
             t.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
             t.animateTo(0f, tween(620, easing = FastOutSlowInEasing))
