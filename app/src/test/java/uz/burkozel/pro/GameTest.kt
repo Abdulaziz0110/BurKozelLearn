@@ -27,7 +27,7 @@ class GameTest {
     /** Cards of my hand that can be touched now. */
     private fun hand(): List<Int> = (0 until 36).filter { p.can(speak(it)) }
 
-    private fun play(k: String, s: SettingsEntity, rounds: Int, shots: Boolean) {
+    private fun play(k: String, s: SettingsEntity, rounds: Int, shots: Boolean, untilKozel: Boolean = false) {
         runBlocking { p.app.repo.saveSettings(s) }
         p.app.prefs.change { it.copy(speed = 2) }
         p.tap("O'ynash")
@@ -52,6 +52,7 @@ class GameTest {
                     p.pass(500)
                     once("8-details")
                 }
+                if (untilKozel && p.can("Yana o'ynash")) break
                 if (done < rounds) p.tap(if (p.can("Keyingi raund")) "Keyingi raund" else "Yana o'ynash")
                 continue
             }
@@ -119,7 +120,7 @@ class GameTest {
             assertTrue(turns < 200)
         }
         if (p.can("Bosh sahifa")) p.tap("Bosh sahifa") else p.back()
-        p.until(what = "bosh sahifa") { p.can("O'ynash") }
+        p.until(what = "bosh sahifa") { p.can("O'ynash") || p.can("Yangi o'yin") }
     }
 
     @Test
@@ -127,7 +128,7 @@ class GameTest {
 
     @Test
     fun twoUntilKozel() {
-        play("k2", SettingsEntity(players = 2, botLevel = 0, showScore = false, showTracker = false, hints = false, feedback = false, quizRate = 0), 9, true)
+        play("k2", SettingsEntity(players = 2, botLevel = 0, showScore = false, showTracker = false, hints = false, feedback = false, quizRate = 0), 20, true, untilKozel = true)
         assertTrue(runBlocking { p.app.repo.recentGames.first() }.isNotEmpty())
     }
 

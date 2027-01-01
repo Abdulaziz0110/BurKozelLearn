@@ -96,11 +96,12 @@ jobs:
           n = int(os.environ["BUILD_NUMBER"])
           apk = open("dist/Burkozel.apk", "rb").read()
           notes = [l.strip() for l in open("app/src/main/assets/whats-new.txt", encoding="utf-8") if l.strip()] if os.path.exists("app/src/main/assets/whats-new.txt") else []
-          info = {"versionCode": n, "versionName": f"2.0.{n}", "sha256": hashlib.sha256(apk).hexdigest(), "size": len(apk), "notes": notes}
+          built = json.load(open("app/build/outputs/apk/release/output-metadata.json"))["elements"][0]
+          open("dist/version.txt", "w").write(built["versionName"])
+          info = {"versionCode": n, "versionName": built["versionName"], "sha256": hashlib.sha256(apk).hexdigest(), "size": len(apk), "notes": notes}
           json.dump(info, open("dist/version.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
           open("dist/notes.md", "w", encoding="utf-8").write("\n".join("- " + l for l in notes) + "\n")
-          meta = json.load(open("app/build/outputs/apk/release/output-metadata.json"))["elements"][0]["versionCode"]
-          assert meta == n, (meta, n)
+          assert built["versionCode"] == n, (built, n)
           PY
 
       - name: Upload APK
@@ -111,6 +112,37 @@ jobs:
             dist/Burkozel.apk
             dist/version.json
           if-no-files-found: error
+
+      # Emulyatordagi telefon bilan shu kompyuterdan o'ynaydigan do'st
+      - name: A friend for the emulator
+        run: gradle :core:online:friendJar --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: friend
+          path: core/online/build/libs/friend.jar
+          if-no-files-found: error
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.14.1-sdk34
+
+      # Maven Central ba'zan "429 juda ko'p so'rov" deydi: fayl oldindan, qayta urinib olinadi
+      - name: Android of the tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          v=14-robolectric-10818077-i7
+          d=~/.m2/repository/org/robolectric/android-all-instrumented/$v
+          f=android-all-instrumented-$v.jar
+          if [ -f "$d/$f" ]; then exit 0; fi
+          mkdir -p "$d"
+          for base in https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+            if curl -fsSL --retry 5 --retry-all-errors --retry-delay 12 -o "$d/$f.part" "$base/org/robolectric/android-all-instrumented/$v/$f"; then break; fi
+          done
+          echo "3fdac2d463f431c6b8d83b9d0ca739e795de75fffedee648c6761bd4bd864701  $d/$f.part" | sha256sum -c
+          mv "$d/$f.part" "$d/$f"
 
       - name: Install a local relay for the tests
         run: |
@@ -145,9 +177,55 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="v2.0.${BUILD_NUMBER}"
+          tag="v$(cat dist/version.txt)"
           gh release create "$tag" dist/Burkozel.apk dist/version.json \
             --title "Burkozel ${tag#v}" --notes-file dist/notes.md --target "$GITHUB_SHA" --latest
+
+  # Haqiqiy Android: eski versiya ustiga yangilash, bot bilan o'yin, internetdagi do'st bilan o'yin
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 34, old: true }
+          - { api: 28, old: false }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Take the builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n Burkozel-apk -D apk || gh run download "$GITHUB_RUN_ID" -n Burkozel-apk-SINOV -D apk
+          gh run download "$GITHUB_RUN_ID" -n friend -D .
+          mkdir -p old
+          if [ "${{ matrix.old }}" = "true" ]; then gh release download v2.0.13 -p Burkozel.apk -D old; fi
+          ls -la apk old friend.jar
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: python3 .github/ci/emu.py
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-${{ matrix.api }}
+          path: ciout/**
 
   # Haqiqiy internetdagi ochiq serverlar orqali ikki o'yinchi bitta raund o'ynaydi
   internet:

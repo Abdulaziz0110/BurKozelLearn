@@ -151,7 +151,7 @@ fun AppNav(app: AppContainer, toTable: StateFlow<Int>) {
             val step = Curriculum.step(entry.arguments?.getString("id") ?: "")
             val spec = step?.game
             if (step == null || spec == null) GoBack(nav) else {
-                val vm: GameViewModel = viewModel(factory = viewModelFactory { initializer { GameViewModel(repo, step.id, spec) } })
+                val vm: GameViewModel = viewModel(factory = viewModelFactory { initializer { GameViewModel(repo, app.games, step.id, spec) } })
                 GameScreen(vm) { back() }
             }
         }
@@ -163,7 +163,9 @@ fun AppNav(app: AppContainer, toTable: StateFlow<Int>) {
             val settings by repo.settings.collectAsStateWithLifecycle<SettingsEntity?>(initialValue = null)
             val s = settings
             if (s != null) {
-                val vm: GameViewModel = viewModel(factory = viewModelFactory { initializer { GameViewModel(repo, null, Curriculum.freeGame(s)) } })
+                val vm: GameViewModel = viewModel(factory = viewModelFactory { initializer {
+                    GameViewModel(repo, app.games, null, Curriculum.freeGame(s)) { Curriculum.freeGame(s.copy(players = it.players, teams = it.teams, botLevel = it.botLevel)) }
+                } })
                 GameScreen(vm) { back() }
             }
         }

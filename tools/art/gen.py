@@ -6,6 +6,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import cards, goat
 import numpy as np
 from fontTools import subset
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "app", "src", "main")
@@ -16,7 +18,14 @@ ICONS = dict(cards="cards-three:fill", learn="graduation-cap:fill", gear="gear-s
     paste="clipboard-text:bold", offline="wifi-slash:bold", smile="smiley:bold", bulb="lightbulb:fill", eye="eye:fill",
     notebook="notebook:fill", book="book-open-text:fill", bolt="lightning:fill", users="users:fill",     download="download-simple:bold", warning="warning:fill", sound="speaker-high:bold", mute="speaker-slash:bold",
     vibrate="vibrate:bold", backspace="backspace:bold", shield="shield-check:fill", question="question:fill", right="caret-right:bold",
-    down="caret-down:bold", bug="bug:bold", sliders="sliders-horizontal:bold", wrong="x-circle:fill", moon="moon:fill", pencil="pencil-simple:bold", timer="hourglass-medium:fill")
+    down="caret-down:bold", bug="bug:bold", sliders="sliders-horizontal:bold", wrong="x-circle:fill", moon="moon:fill", pencil="pencil-simple:bold", timer="hourglass-medium:fill",
+    robot="robot:fill", user="user:fill", chair="armchair:bold", wifi="wifi-high:bold", undo="arrow-counter-clockwise:bold")
+
+def curves(d):
+    """Yoylar egri chiziqqa aylanadi: Android yoyni ba'zan begona chiziq bilan chizadi."""
+    pen = SVGPathPen(None, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
+    parse_path(d, pen)
+    return pen.getCommands()
 
 def icons(assets):
     d = os.path.join(RES, "drawable"); os.makedirs(d, exist_ok=True)
@@ -25,7 +34,7 @@ def icons(assets):
     for name, src in ICONS.items():
         n, w = src.split(":")
         svg = open(f"{assets}/{w}/{n}-{w}.svg").read()
-        paths = re.findall(r'<path[^>]*\sd="([^"]+)"', svg)
+        paths = [curves(p) for p in re.findall(r'<path[^>]*\sd="([^"]+)"', svg)]
         assert paths and "<rect" not in svg.replace('<rect width="256" height="256" fill="none"/>', "") and "<circle" not in svg, (name, svg[:300])
         body = "".join(f'    <path android:fillColor="#FF000000" android:pathData="{p}" />\n' for p in paths)
         mirror = ""

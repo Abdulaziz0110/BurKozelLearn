@@ -17,6 +17,7 @@ import uz.burkozel.pro.data.BackupFile
 import uz.burkozel.pro.data.Prefs
 import uz.burkozel.pro.data.Problems
 import uz.burkozel.pro.data.Repository
+import uz.burkozel.pro.data.SavedGames
 import uz.burkozel.pro.data.Updater
 import uz.burkozel.pro.online.Bell
 import uz.burkozel.pro.online.OnlineHub
@@ -30,6 +31,7 @@ class AppContainer(private val context: Context, val problems: Problems) {
     private val db: AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "burkozel.db").addMigrations(AppDatabase.GAMES_WITH_FRIENDS).build()
     val repo: Repository = Repository(db.dao())
     val prefs = Prefs(context)
+    val games = SavedGames(context.filesDir, scope)
     val sounds by lazy { Sounds(context, prefs) }
     val art by lazy { CardArt(context) }
     val bell = Bell(context)

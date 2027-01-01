@@ -12,29 +12,32 @@ import java.io.IOException
 /** An event with its number in the whole session. */
 data class NumberedEv(val id: Int, val ev: Ev)
 
-internal enum class Phase { SEED, PLAY, ROUND_END, GAME_END }
+internal enum class Phase { LOBBY, SEED, PLAY, ROUND_END, GAME_END }
 
-/** Points and penalties of a finished round; index 0 is the player who reads it. */
+/** A finished round. Points and penalties are turned to the reader (0 = his side), seeds and moves are as the host knows them. */
 internal class WireResult(
     val points: IntArray,
     val penalties: IntArray,
     val bura: Int,
     val hostSeed: ByteArray,
-    val guestSeed: ByteArray,
+    /** Seeds of the seats 1, 2, 3; empty for a bot. */
+    val seeds: List<ByteArray>,
     val firstLeader: Int,
     val moves: List<Move>,
 )
 
-/** All that the host tells, always complete: a lost or repeated message changes nothing. */
+/** All that the host tells one guest, always complete: a lost or repeated message changes nothing. */
 internal class HostMsg(
     val hostId: Long,
-    val guestId: Long,
-    val name: String,
-    val away: Boolean,
     val left: Boolean,
     val busy: Boolean,
     val stateId: Int,
     val ackMove: Int,
+    val teams: Boolean,
+    /** Seat of the reader at the table of the host. */
+    val seat: Int,
+    /** Turned: the reader comes first. */
+    val players: List<Player>,
     val game: Int,
     val round: Int,
     val phase: Phase,
@@ -43,16 +46,11 @@ internal class HostMsg(
     val moveIndex: Int,
     val events: List<NumberedEv>,
     val totals: IntArray,
-    val wins: IntArray,
+    val goats: IntArray,
     val result: WireResult?,
-    val hostReady: Boolean,
-    val guestReady: Boolean,
-    val reactId: Int,
-    val react: Int,
 )
 
 internal class GuestMsg(
-    val guestId: Long,
     val name: String,
     val away: Boolean,
     val left: Boolean,
@@ -68,33 +66,30 @@ internal class GuestMsg(
 
 internal class WireMove(val id: Int, val game: Int, val round: Int, val index: Int, val move: Move)
 
+/** The outside of a message: whose it is and the public key of the sender. The body is for one reader only. */
+internal class Envelope(val guestId: Long, val pub: ByteArray, val secret: Boolean, val body: ByteArray)
+
 internal class OldVersion(val theirs: Int) : IOException("version $theirs")
 
 /** Compact binary form of the messages. The first byte is the version of the language. */
 internal object Wire {
-    const val VERSION = 1
+    const val VERSION = 2
     private const val MAX_NAME = 24
 
     fun key(game: Int, round: Int) = game * 1000 + round
 
     private inline fun write(f: DataOutputStream.() -> Unit): ByteArray {
         val b = ByteArrayOutputStream(512)
-        val o = DataOutputStream(b)
-        o.writeByte(VERSION)
-        o.f()
+        DataOutputStream(b).f()
         return b.toByteArray()
     }
 
-    private inline fun <T> read(b: ByteArray, f: DataInputStream.() -> T): T {
-        val i = DataInputStream(ByteArrayInputStream(b))
-        val v = i.readUnsignedByte()
-        if (v != VERSION) throw OldVersion(v)
-        return i.f()
-    }
+    private inline fun <T> read(b: ByteArray, f: DataInputStream.() -> T): T = DataInputStream(ByteArrayInputStream(b)).f()
 
     fun cleanName(s: String): String = s.filter { !it.isISOControl() }.trim().take(MAX_NAME)
 
     fun DataOutputStream.bytes(b: ByteArray) {
+        require(b.size < 256) { "${b.size}" }
         writeByte(b.size)
         write(b)
     }
@@ -118,6 +113,35 @@ internal object Wire {
     }
 
     private fun DataInputStream.ints(): IntArray = IntArray(readUnsignedByte()) { readInt() }
+
+    fun write(e: Envelope): ByteArray = write {
+        writeByte(VERSION)
+        writeLong(e.guestId)
+        bytes(e.pub)
+        writeBoolean(e.secret)
+        write(e.body)
+    }
+
+    fun open(b: ByteArray): Envelope = read(b) {
+        val v = readUnsignedByte()
+        if (v != VERSION) throw OldVersion(v)
+        Envelope(readLong(), bytes(), readBoolean(), readBytes())
+    }
+
+    private fun DataOutputStream.player(p: Player) {
+        writeByte(p.kind.ordinal)
+        writeUTF(cleanName(p.name))
+        writeByte((if (p.away) 1 else 0) or (if (p.online) 2 else 0) or (if (p.ready) 4 else 0))
+        writeInt(p.reactId)
+        writeByte(p.react)
+    }
+
+    private fun DataInputStream.player(): Player {
+        val kind = Player.Kind.entries.getOrNull(readUnsignedByte()) ?: throw IOException("player")
+        val name = cleanName(readUTF())
+        val f = readUnsignedByte()
+        return Player(name, kind, f and 1 != 0, f and 2 != 0, f and 4 != 0, readInt(), readUnsignedByte())
+    }
 
     private fun DataOutputStream.view(v: TableView) {
         writeByte(v.n)
@@ -171,13 +195,14 @@ internal object Wire {
 
     fun write(m: HostMsg): ByteArray = write {
         writeLong(m.hostId)
-        writeLong(m.guestId)
-        writeUTF(cleanName(m.name))
-        writeBoolean(m.away)
         writeBoolean(m.left)
         writeBoolean(m.busy)
         writeInt(m.stateId)
         writeInt(m.ackMove)
+        writeBoolean(m.teams)
+        writeByte(m.seat)
+        writeByte(m.players.size)
+        for (p in m.players) player(p)
         writeInt(m.game)
         writeInt(m.round)
         writeByte(m.phase.ordinal)
@@ -195,28 +220,25 @@ internal object Wire {
             writeByte(e.ev.card)
         }
         ints(m.totals)
-        ints(m.wins)
+        ints(m.goats)
         writeBoolean(m.result != null)
         m.result?.let { r ->
             ints(r.points)
             ints(r.penalties)
             writeByte(r.bura)
             bytes(r.hostSeed)
-            bytes(r.guestSeed)
+            writeByte(r.seeds.size)
+            for (s in r.seeds) bytes(s)
             writeByte(r.firstLeader)
             writeShort(r.moves.size)
             for (x in r.moves) move(x)
         }
-        writeBoolean(m.hostReady)
-        writeBoolean(m.guestReady)
-        writeInt(m.reactId)
-        writeByte(m.react)
     }
 
     fun readHost(b: ByteArray): HostMsg = read(b) {
-        HostMsg(
-            hostId = readLong(), guestId = readLong(), name = cleanName(readUTF()), away = readBoolean(), left = readBoolean(), busy = readBoolean(),
-            stateId = readInt(), ackMove = readInt(), game = readInt(), round = readInt(),
+        val m = HostMsg(
+            hostId = readLong(), left = readBoolean(), busy = readBoolean(), stateId = readInt(), ackMove = readInt(), teams = readBoolean(), seat = readUnsignedByte(),
+            players = List(readUnsignedByte()) { player() }, game = readInt(), round = readInt(),
             phase = Phase.entries.getOrNull(readUnsignedByte()) ?: throw IOException("phase"),
             commit = bytes(),
             view = if (readBoolean()) view() else null,
@@ -224,14 +246,15 @@ internal object Wire {
             events = List(readUnsignedByte()) {
                 NumberedEv(readInt(), Ev(readUnsignedByte(), readUnsignedByte(), readLong(), readUnsignedByte(), readByte().toInt()))
             },
-            totals = ints(), wins = ints(),
-            result = if (readBoolean()) WireResult(ints(), ints(), readByte().toInt(), bytes(), bytes(), readUnsignedByte(), List(readUnsignedShort()) { move() }) else null,
-            hostReady = readBoolean(), guestReady = readBoolean(), reactId = readInt(), react = readUnsignedByte(),
+            totals = ints(), goats = ints(),
+            result = if (readBoolean()) WireResult(ints(), ints(), readByte().toInt(), bytes(), List(readUnsignedByte()) { bytes() }, readUnsignedByte(), List(readUnsignedShort()) { move() }) else null,
         )
+        val n = m.players.size
+        if (!m.busy && (n !in 2..4 || m.seat !in 1 until n || m.view != null && m.view.n != n)) throw IOException("table")
+        m
     }
 
     fun write(m: GuestMsg): ByteArray = write {
-        writeLong(m.guestId)
         writeUTF(cleanName(m.name))
         writeBoolean(m.away)
         writeBoolean(m.left)
@@ -254,7 +277,7 @@ internal object Wire {
 
     fun readGuest(b: ByteArray): GuestMsg = read(b) {
         GuestMsg(
-            guestId = readLong(), name = cleanName(readUTF()), away = readBoolean(), left = readBoolean(), lastState = readInt(),
+            name = cleanName(readUTF()), away = readBoolean(), left = readBoolean(), lastState = readInt(),
             seedGame = readInt(), seedRound = readInt(), seed = bytes(), readyKey = readInt(),
             move = if (readBoolean()) WireMove(readInt(), readInt(), readInt(), readUnsignedShort(), move()) else null,
             reactId = readInt(), react = readUnsignedByte(),

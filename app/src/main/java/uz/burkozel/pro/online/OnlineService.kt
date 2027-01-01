@@ -51,10 +51,11 @@ class Bell(private val context: Context) {
     private fun base(channel: String) = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_note_goat).setColor(0xFF7B1733.toInt()).setContentIntent(open())
 
     fun quiet(s: OnlineState?): Notification {
-        val who = s?.friend?.name
+        val who = s?.friends?.joinToString(", ") { it.name }.orEmpty()
         val title = when {
-            s == null || who == null && s.stage != Stage.WAITING -> context.getString(R.string.note_looking)
-            who == null -> context.getString(R.string.note_waiting, spaced(s.code))
+            s == null || s.stage == Stage.JOINING -> context.getString(R.string.note_looking)
+            s.stage == Stage.WAITING -> context.getString(R.string.note_waiting, spaced(s.code))
+            s.stage == Stage.LOBBY -> context.getString(R.string.lobby_title)
             s.stage == Stage.PLAYING && s.view?.myTurn == true -> context.getString(R.string.note_turn)
             else -> context.getString(R.string.note_playing, who)
         }
@@ -65,8 +66,9 @@ class Bell(private val context: Context) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val text = when (n) {
             is News.Came -> context.getString(R.string.news_came, n.friend)
-            is News.MyTurn -> context.getString(R.string.note_turn)
-            is News.RoundOver -> context.getString(R.string.news_round, n.friend)
+            News.Started -> context.getString(R.string.news_started)
+            News.MyTurn -> context.getString(R.string.note_turn)
+            News.RoundOver -> context.getString(R.string.news_round)
             is News.Gone -> context.getString(R.string.news_gone, n.friend)
         }
         manager.notify(NEWS, base(LOUD).setContentTitle(text).setAutoCancel(true).setDefaults(NotificationCompat.DEFAULT_ALL).setPriority(NotificationCompat.PRIORITY_HIGH).build())
@@ -104,7 +106,7 @@ class OnlineService : Service() {
                 acquire(OnlineHub.SLEEP)
             }
             scope.launch {
-                app.hub.state.map { Triple(it?.stage, it?.friend?.name, it?.view?.myTurn) }.distinctUntilChanged().collect {
+                app.hub.state.map { Triple(it?.stage, it?.friends?.map { f -> f.name }, it?.view?.myTurn) }.distinctUntilChanged().collect {
                     val s = app.hub.state.value
                     if (s == null || s.stage == Stage.LEFT) stopSelf() else getSystemService(NotificationManager::class.java)?.notify(Bell.ONGOING, app.bell.quiet(s))
                 }

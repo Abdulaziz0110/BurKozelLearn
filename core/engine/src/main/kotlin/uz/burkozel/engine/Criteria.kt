@@ -22,6 +22,17 @@ class SessionStats {
         if (correct) quizCorrect++
     }
 
+    fun copy(): SessionStats = SessionStats().also {
+        it.decisions = decisions
+        it.mistakes = mistakes
+        it.lossSum = lossSum
+        it.quizCorrect = quizCorrect
+        it.quizTotal = quizTotal
+        it.rounds = rounds
+        it.myPenalty = myPenalty
+        it.oppPenalty = oppPenalty
+    }
+
     fun quizPercent(): Int = if (quizTotal == 0) 100 else (quizCorrect * 100 + quizTotal / 2) / quizTotal
     fun avgLoss(): Double = if (decisions == 0) 0.0 else lossSum / decisions
 }

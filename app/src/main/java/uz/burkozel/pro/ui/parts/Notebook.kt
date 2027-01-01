@@ -75,7 +75,7 @@ fun ColumnScope.RoundPage(small: String, title: String, sides: List<Side>, note:
                 if (s.seen >= 0 && s.seen != s.points) Line(stringResource(R.string.points_seen, s.seen), Words.tiny, l.inkSoft)
                 val wait = 500 + i * 250
                 GoatPicture(s.total, l.pen, Modifier.padding(top = 6.dp).widthIn(max = 150.dp).fillMaxWidth(), l.line, from = s.total - s.penalty, delay = wait)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fitWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     if (s.penalty > 0) Stamp(wait) { Text("+${s.penalty}", color = l.pen, style = Words.pen.copy(fontSize = 34.sp, lineHeight = 36.sp)) }
                     Text(stringResource(R.string.of_twelve, s.total), color = l.ink, style = Words.name)
                 }

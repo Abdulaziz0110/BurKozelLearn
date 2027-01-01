@@ -53,6 +53,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,7 +79,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import uz.burkozel.pro.R
+import uz.burkozel.pro.ui.activity
 import uz.burkozel.pro.ui.look.Corners
 import uz.burkozel.pro.ui.look.Velvet
 import uz.burkozel.pro.ui.look.Words
@@ -189,18 +193,19 @@ fun Slip(modifier: Modifier = Modifier, padding: Dp = 16.dp, onClick: (() -> Uni
     )
 }
 
-/** One choice of a few. */
+/** One choice of a few; [velvet] is the same on the table. */
 @Composable
-fun Choice(options: List<String>, chosen: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Choice(options: List<String>, chosen: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier, velvet: Boolean = false) {
     val l = look
-    Row(modifier.fillMaxWidth().clip(Corners.medium).background(l.soft).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val (ground, front, onFront) = if (velvet) Triple(Velvet.base, Velvet.text, Velvet.deep) else Triple(l.soft, l.ink, l.onAnor)
+    Row(modifier.fillMaxWidth().clip(Corners.medium).background(ground).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEachIndexed { i, o ->
             val on = i == chosen
-            val back by animateColorAsState(if (on) l.anor else Color.Transparent, tween(180), label = "choice")
+            val back by animateColorAsState(if (!on) Color.Transparent else if (velvet) Velvet.text else l.anor, tween(180), label = "choice")
             Box(
                 Modifier.weight(1f).heightIn(min = 46.dp).clip(Corners.small).background(back).selectable(on, role = Role.RadioButton) { onPick(i) }.padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
-            ) { Line(o, Words.strong, if (on) l.onAnor else l.ink) }
+            ) { Line(o, Words.strong, if (on) onFront else front) }
         }
     }
 }
@@ -267,6 +272,7 @@ fun Head(text: String, modifier: Modifier = Modifier) = Text(text, modifier, loo
 fun BottomSheet(open: Boolean, onClose: (() -> Unit)?, modifier: Modifier = Modifier, paper: Boolean = false, scrim: Float = 0.45f, content: @Composable ColumnScope.() -> Unit) {
     val l = look
     if (open && onClose != null) BackHandler(onBack = onClose)
+    NavKeys(open)
     Box(modifier.fillMaxSize()) {
         AnimatedVisibility(open, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)).clickable(remember { MutableInteractionSource() }, null) { onClose?.invoke() })
@@ -280,6 +286,20 @@ fun BottomSheet(open: Boolean, onClose: (() -> Unit)?, modifier: Modifier = Modi
                 verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
             )
         }
+    }
+}
+
+/** Over the table the keys of the phone are white; on a light sheet they would disappear. */
+@Composable
+private fun NavKeys(open: Boolean) {
+    val window = activity()?.window ?: return
+    val view = LocalView.current
+    val dark = look.dark
+    DisposableEffect(open, dark) {
+        val c = WindowCompat.getInsetsController(window, view)
+        val before = c.isAppearanceLightNavigationBars
+        if (open) c.isAppearanceLightNavigationBars = !dark
+        onDispose { if (open) c.isAppearanceLightNavigationBars = before }
     }
 }
 

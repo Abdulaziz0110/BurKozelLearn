@@ -22,3 +22,13 @@ tasks.withType<Test>().configureEach {
     testLogging { showStandardStreams = project.hasProperty("live") }
     maxHeapSize = "1g"
 }
+
+// Emulyatordagi telefon bilan o'ynaydigan do'st: gradle :core:online:friendJar
+tasks.register<Jar>("friendJar") {
+    archiveFileName.set("friend.jar")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest { attributes("Main-Class" to "uz.burkozel.online.FriendMainKt") }
+    from(sourceSets["main"].output, sourceSets["test"].output)
+    from({ configurations["testRuntimeClasspath"].filter { it.name.endsWith(".jar") }.map { zipTree(it) } })
+    exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA")
+}

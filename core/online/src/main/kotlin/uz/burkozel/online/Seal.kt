@@ -1,27 +1,26 @@
 package uz.burkozel.online
 
 import java.security.GeneralSecurityException
+import java.security.KeyFactory
+import java.security.KeyPairGenerator
 import java.security.MessageDigest
+import java.security.PrivateKey
 import java.security.SecureRandom
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.X509EncodedKeySpec
 import javax.crypto.Cipher
+import javax.crypto.KeyAgreement
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-/** Everything that follows from the room code: where the players meet and how they hide their messages from the relay. */
-class Room(val code: String) {
-    private val secret: ByteArray = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        .generateSecret(PBEKeySpec(code.toCharArray(), "burkozel-internet-1".toByteArray(), ROUNDS, 384)).encoded
+/** AES-GCM with the direction inside the seal, so a message can not be returned to its sender. */
+internal object Aes {
+    private val RANDOM = SecureRandom()
 
-    private val key = SecretKeySpec(secret, 0, 32, "AES")
-    private val place = secret.copyOfRange(32, 48).joinToString("") { "%02x".format(it) }
-
-    /** Topic the given side listens to. */
-    fun topic(host: Boolean): String = "bkz1/$place/" + if (host) "h" else "g"
-
-    /** [toHost] is part of the seal, so a message can not be returned to its sender. */
-    fun seal(plain: ByteArray, toHost: Boolean): ByteArray {
+    fun seal(key: SecretKeySpec, plain: ByteArray, toHost: Boolean): ByteArray {
         val iv = ByteArray(12).also { RANDOM.nextBytes(it) }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
@@ -30,7 +29,7 @@ class Room(val code: String) {
     }
 
     /** Null for a message that is foreign or damaged. */
-    fun open(sealed: ByteArray, toHost: Boolean): ByteArray? {
+    fun open(key: SecretKeySpec, sealed: ByteArray, toHost: Boolean): ByteArray? {
         if (sealed.size < 28) return null
         return try {
             val c = Cipher.getInstance("AES/GCM/NoPadding")
@@ -41,6 +40,53 @@ class Room(val code: String) {
             null
         }
     }
+}
+
+/**
+ * Keys of one phone in one game. Everybody at the table knows the room code, so what the host tells one guest
+ * is also closed with a key only these two have: nobody can look into the cards of another guest.
+ */
+internal class PairKeys private constructor(private val secret: PrivateKey, val pub: ByteArray) {
+    fun encoded(): ByteArray = secret.encoded
+
+    /** Null when the other key is damaged. */
+    fun with(other: ByteArray): SecretKeySpec? = try {
+        val a = KeyAgreement.getInstance("ECDH")
+        a.init(secret)
+        a.doPhase(KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(other)), true)
+        SecretKeySpec(MessageDigest.getInstance("SHA-256").apply { update("burkozel pair ".toByteArray()) }.digest(a.generateSecret()), "AES")
+    } catch (e: GeneralSecurityException) {
+        null
+    }
+
+    companion object {
+        fun new(): PairKeys {
+            val g = KeyPairGenerator.getInstance("EC")
+            g.initialize(ECGenParameterSpec("secp256r1"))
+            val k = g.generateKeyPair()
+            return PairKeys(k.private, k.public.encoded)
+        }
+
+        fun of(secret: ByteArray, pub: ByteArray): PairKeys = PairKeys(KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(secret)), pub)
+    }
+}
+
+/** Everything that follows from the room code: where the players meet and how they hide their messages from the relay. */
+class Room(val code: String) {
+    private val secret: ByteArray = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        .generateSecret(PBEKeySpec(code.toCharArray(), "burkozel-internet-1".toByteArray(), ROUNDS, 384)).encoded
+
+    private val key = SecretKeySpec(secret, 0, 32, "AES")
+
+    /** Name of the meeting place: says nothing about the code. */
+    val place = secret.copyOfRange(32, 48).joinToString("") { "%02x".format(it) }
+
+    /** Topic the given side listens to. */
+    fun topic(host: Boolean): String = "bkz1/$place/" + if (host) "h" else "g"
+
+    fun seal(plain: ByteArray, toHost: Boolean): ByteArray = Aes.seal(key, plain, toHost)
+
+    fun open(sealed: ByteArray, toHost: Boolean): ByteArray? = Aes.open(key, sealed, toHost)
 
     companion object {
         const val DIGITS = 6
@@ -57,8 +103,8 @@ class Room(val code: String) {
 }
 
 /**
- * A deck nobody can choose. The host fixes his seed first and shows only its hash, then the guest adds his own seed.
- * After the round the host shows the seed and the guest's phone checks the whole round.
+ * A deck nobody can choose. The host fixes his seed first and shows only its hash, then every guest adds his own seed.
+ * After the round the host shows the seeds and the phones of the guests check the whole round.
  */
 object FairDeck {
     const val SEED = 16

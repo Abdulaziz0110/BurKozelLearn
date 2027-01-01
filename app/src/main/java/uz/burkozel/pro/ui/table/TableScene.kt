@@ -65,10 +65,11 @@ import uz.burkozel.pro.ui.look.look
 import uz.burkozel.pro.ui.look.suitColor
 import uz.burkozel.pro.ui.parts.Labels
 import uz.burkozel.pro.ui.parts.Line
+import uz.burkozel.pro.ui.parts.Pic
 import kotlin.math.roundToInt
 
 /** Someone sitting at the table. */
-data class Seat(val name: String, val turn: Boolean = false, val away: Boolean = false)
+data class Seat(val name: String, val turn: Boolean = false, val away: Boolean = false, val bot: Boolean = false)
 
 /**
  * The velvet table with moving cards.
@@ -237,7 +238,8 @@ private fun Name(s: Seat, g: TableGeometry, p: Int) {
         Modifier.zIndex(30f).offset(left.dp, top.dp).size(width.dp, if (g.n == 2) 30.dp else 22.dp),
         horizontalArrangement = if (g.n == 2) Arrangement.Start else Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(9.dp).graphicsLayer { alpha = beat }.background(if (s.away) Velvet.textSoft.copy(alpha = 0.4f) else if (s.turn) gold else Velvet.thread, CircleShape))
+        if (s.bot) Pic(R.drawable.ic_robot, 15.dp, if (s.turn) gold else Velvet.textSoft, Modifier.graphicsLayer { alpha = beat })
+        else Box(Modifier.size(9.dp).graphicsLayer { alpha = beat }.background(if (s.away) Velvet.textSoft.copy(alpha = 0.4f) else if (s.turn) gold else Velvet.thread, CircleShape))
         Text(s.name, Modifier.padding(start = 6.dp), color = if (s.turn) gold else Velvet.text, style = if (g.n == 2) Words.strong else Words.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

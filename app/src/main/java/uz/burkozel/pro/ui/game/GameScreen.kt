@@ -1,6 +1,5 @@
 package uz.burkozel.pro.ui.game
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -48,7 +47,6 @@ import uz.burkozel.pro.ui.parts.BigButton
 import uz.burkozel.pro.ui.parts.BottomSheet
 import uz.burkozel.pro.ui.parts.CountingView
 import uz.burkozel.pro.ui.parts.Divider
-import uz.burkozel.pro.ui.parts.Head
 import uz.burkozel.pro.ui.parts.Labels
 import uz.burkozel.pro.ui.parts.Pic
 import uz.burkozel.pro.ui.parts.QuestionText
@@ -73,17 +71,15 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
     val app = LocalApp.current
     val view = ui.view ?: return
     val labels = rememberLabels(view.n)
-    val teams = vm.teams
+    val teams = ui.teams
     val table = rememberTable()
     var counting by rememberSaveable { mutableStateOf(false) }
-    var leaving by rememberSaveable { mutableStateOf(false) }
     DisposableEffect(Unit) {
         app.inGame = true
         onDispose { app.inGame = false }
     }
     val end = ui.roundEnd
     val showEnd = end != null && table.idle
-    BackHandler(enabled = !showEnd) { leaving = true }
     val myTurn = ui.myTurn && table.idle && ui.question == null
 
     fun move(f: () -> Unit) {
@@ -92,7 +88,8 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
 
     TableScreen(
         sides = ui.sides.mapIndexed { i, s -> Side(labels.side(s, teams), ui.totals[i] - (if (end != null && !showEnd) end.penalties[i] else 0)) },
-        onExit = { if (showEnd) onBack() else leaving = true },
+        // nothing is lost: the table waits on the first page
+        onExit = onBack,
         actions = {
             if (ui.showScore || ui.showTracker) RoundIcon(R.drawable.ic_eye, stringResource(R.string.action_count), { counting = true }, tint = Velvet.text)
             if (ui.hintsAllowed) RoundIcon(R.drawable.ic_bulb, stringResource(R.string.action_hint), vm::requestHint, tint = look.saffron, enabled = myTurn && !ui.hintLoading)
@@ -114,12 +111,12 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
         },
         over = {
             val fb = ui.feedback
-            Notice(fb != null && end == null, Modifier.align(Alignment.TopCenter)) { fb?.let { FeedbackNote(it, labels, vm::dismissFeedback) } }
+            Notice(fb != null && end == null, Modifier.align(Alignment.TopCenter)) { fb?.let { FeedbackNote(it, labels, { table.idle }, vm::undo, vm::dismissFeedback) } }
             val h = ui.hint
             Notice(h != null && ui.myTurn, Modifier.align(Alignment.TopCenter)) { h?.let { HintNote(it, labels, vm::dismissHint) } }
             LaunchedEffect(fb) {
                 if (fb != null) {
-                    delay(if (fb.loss <= 0.3) 1800 else 4500)
+                    delay(if (fb.loss <= 0.3) 1800 else if (fb.canUndo) 7000 else 4500)
                     vm.dismissFeedback()
                 }
             }
@@ -136,17 +133,11 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
                 }
             }
             BottomSheet(showEnd, null, paper = true, scrim = 0.25f) { if (end != null) RoundEnd(end, labels, teams, vm::nextRound, vm::restartSession, onBack) }
-            BottomSheet(leaving, { leaving = false }) {
-                Head(stringResource(R.string.leave_title))
-                Text(stringResource(R.string.leave_text), color = look.inkSoft)
-                BigButton(stringResource(R.string.leave_stay), { leaving = false }, Modifier.fillMaxWidth())
-                BigButton(stringResource(R.string.leave_go), onBack, Modifier.fillMaxWidth(), Tone.SOFT)
-            }
         },
     ) { m ->
         val seats = List(view.n) { Seat(labels.player(it, teams), turn = view.turn == it && !view.over) }
         TableScene(
-            TableFeed(vm.key, view, ui.events), table, labels, seats, m, ui.selected, ui.highlight,
+            TableFeed(ui.table, view, ui.events), table, labels, seats, m, ui.selected, ui.highlight,
             onCard = if (myTurn) ({ c -> app.sounds.play(Snd.PICK); vm.toggle(c) }) else null,
         )
     }
@@ -166,7 +157,7 @@ private fun NoteBox(back: androidx.compose.ui.graphics.Color, onClose: () -> Uni
     Column(Modifier.fillMaxWidth().clip(Corners.medium).background(back).clickable(onClick = onClose).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
 
 @Composable
-private fun FeedbackNote(f: FeedbackUi, labels: Labels, onClose: () -> Unit) {
+private fun FeedbackNote(f: FeedbackUi, labels: Labels, calm: () -> Boolean, onUndo: () -> Unit, onClose: () -> Unit) {
     val l = look
     val level = if (f.loss <= 0.3) 0 else if (f.loss <= 1.5) 1 else 2
     NoteBox(if (level == 0) l.goodSoft else if (level == 1) l.saffronSoft else l.badSoft, onClose) {
@@ -179,6 +170,7 @@ private fun FeedbackNote(f: FeedbackUi, labels: Labels, onClose: () -> Unit) {
             )
         }
         if (level > 0) Text(stringResource(R.string.fb_better, moveText(f.best, labels)), color = l.ink, style = Words.body)
+        if (f.canUndo) BigButton(stringResource(R.string.undo), { if (calm()) onUndo() }, Modifier.fillMaxWidth().padding(top = 6.dp), icon = R.drawable.ic_undo, height = 48.dp)
     }
 }
 

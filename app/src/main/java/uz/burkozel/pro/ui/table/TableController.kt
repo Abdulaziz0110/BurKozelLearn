@@ -497,7 +497,7 @@ data class TableGeometry(val w: Float, val h: Float, val n: Int) {
             n == 2 -> trickX to (if (p == 0) middle + ch * 0.52f else middle - ch * 0.52f)
             p == 0 -> trickX to bottom - ch / 2
             n == 3 -> (if (p == 1) w * 0.27f else w * 0.73f) to top + ch / 2 + minOf(18f, room * 0.05f)
-            p == 2 -> w * 0.5f to top + ch * 0.42f
+            p == 2 -> w * 0.5f to top + ch * 0.53f
             else -> (if (p == 1) w * 0.2f else w * 0.8f) to top + ch * 0.62f
         }
         return Pose(x + off, y, (if (p == 0) -1.5f else 1.5f) + (k - (count - 1) / 2f) * 2f, trickSize)
