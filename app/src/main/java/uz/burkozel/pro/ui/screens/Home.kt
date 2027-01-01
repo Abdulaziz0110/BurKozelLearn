@@ -26,7 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -130,7 +132,9 @@ fun HomeTab(sheets: HomeSheets, onOpen: (String) -> Unit, modifier: Modifier = M
 @Composable
 private fun FriendPanel(game: OnlineState?, table: Int, onTable: (Int) -> Unit, onOpen: () -> Unit, onHost: () -> Unit, onJoin: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(Corners.medium).velvet()) {
-        Box(Modifier.fillMaxWidth().height(104.dp).clipToBounds(), contentAlignment = Alignment.TopCenter) { Fan() }
+        // a low screen shows the buttons instead of the cards
+        val low = LocalConfiguration.current.screenHeightDp < 680
+        Box(Modifier.fillMaxWidth().height(if (low) 52.dp else 104.dp).clipToBounds(), contentAlignment = Alignment.TopCenter) { Fan(if (low) 58.dp else 84.dp) }
         Column(Modifier.fillMaxWidth().background(Velvet.deep).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (game == null) {
                 Text(stringResource(R.string.friend_title), color = Velvet.text, style = Words.title)
@@ -161,15 +165,15 @@ private fun FriendPanel(game: OnlineState?, table: Int, onTable: (Int) -> Unit, 
 
 /** Five cards that open like a fan when the page appears. */
 @Composable
-private fun Fan() {
+private fun Fan(size: Dp) {
     val open = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) { open.animateTo(1f, androidx.compose.animation.core.spring(0.62f, 90f)) }
     val cards = remember { intArrayOf(Cards.card(1, 5), Cards.card(0, Cards.ACE), Cards.card(3, 6), Cards.card(2, Cards.TEN), Cards.card(3, Cards.JACK)) }
-    Box(Modifier.offset(y = 20.dp)) {
-        for (i in cards.indices) CardPicture(cards[i], 84.dp, Modifier.graphicsLayer {
+    Box(Modifier.offset(y = size * 0.24f)) {
+        for (i in cards.indices) CardPicture(cards[i], size, Modifier.graphicsLayer {
             val k = (i - 2) * open.value
-            translationX = k * 50.dp.toPx()
-            translationY = k * k * 5.dp.toPx()
+            translationX = k * size.toPx() * 0.6f
+            translationY = k * k * size.toPx() * 0.06f
             rotationZ = k * 9f
         })
     }

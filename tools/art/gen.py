@@ -23,7 +23,7 @@ ICONS = dict(cards="cards-three:fill", learn="graduation-cap:fill", gear="gear-s
 
 def curves(d):
     """Yoylar egri chiziqqa aylanadi: Android yoyni ba'zan begona chiziq bilan chizadi."""
-    pen = SVGPathPen(None, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
+    pen = SVGPathPen(None, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
     parse_path(d, pen)
     return pen.getCommands()
 
