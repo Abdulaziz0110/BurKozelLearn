@@ -102,6 +102,12 @@ def soft(c, m, more=''):
     (passed if c else notes).append(m); print('PASS' if c else 'NOTE', m, '|' if more else '', str(more)[:300].replace('\n', ' / '), flush=True)
 
 
+def allow():
+    """Android 13 and newer ask whether the application may show notifications."""
+    if api >= 33:
+        wait('Allow', exact=True); tap('Allow', scroll=0)
+
+
 def start():
     sh('am', 'start', '-W', '-n', PKG + '/.MainActivity'); time.sleep(1)
 
@@ -186,9 +192,7 @@ try:
     old = glob.glob('old/*.apk'); new = 'apk/Burkozel.apk'
     if old:
         print(adb('install', old[0])); start(); wait('Kod olish'); shot('00-eski')
-        tap('Kod olish'); wait('Ismingiz nima?'); write('Abdulaziz'); tap('Saqlash'); wait('kutilmoqda')
-        if api >= 33:
-            time.sleep(1.5); tap('Allow', scroll=0)
+        tap('Kod olish'); wait('Ismingiz nima?'); write('Abdulaziz'); tap('Saqlash'); allow(); wait('kutilmoqda')
         tap('Bekor qilish'); tap("O'rganish"); tap('Boshlash'); time.sleep(1); tap("O'qidim"); wait('1 / 33'); need(True, 'the old version remembers a lesson and the name')
         need('Success' in adb('install', '-r', new), 'installs over the old version')
     else:
@@ -199,7 +203,8 @@ try:
         tap("O'rganish"); wait('1 / 33'); need(True, 'the progress is still there'); tap("O'yin")
     wait('Kod olish'); time.sleep(1); shot('02-boshi')
 
-    # a game with bots that is left and continued
+    # a game with bots that is left and continued; questions in the middle of it are for people
+    tap('Yordam'); tap("Yo'q"); tap('Yopish')
     tap("O'ynash"); need(until(lambda: cards(), 60), 'the cards are dealt'); shot('03-qol')
     for _ in range(2):
         need(until(move, 60), 'a move')
@@ -209,10 +214,8 @@ try:
     # a table for three: a friend from the internet and a bot
     tap('3 kishi'); tap('Kod olish')
     if not old:
-        wait('Ismingiz nima?'); write('Abdulaziz'); tap('Saqlash')
+        wait('Ismingiz nima?'); write('Abdulaziz'); tap('Saqlash'); allow()
     wait('kutilmoqda'); time.sleep(1.5)
-    if not old and api >= 33:
-        tap('Allow', scroll=0)
     code = ''.join(re.findall(r'\d', next(x for x in texts() if x.startswith('Kod: ')))); need(len(code) == 6, 'there is a code'); shot('05-kutish')
     a = friend('join', code, 'Bobur', '2'); wait('Bobur', 90); shot('06-dost-keldi'); need(True, 'a friend comes over the internet')
     tap('Botlar bilan boshlash'); need(until(lambda: cards() or any('o\'ylayapti' in x for x in texts()), 90), 'the game with a friend and a bot begins'); shot('07-oyin')

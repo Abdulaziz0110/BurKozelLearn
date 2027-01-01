@@ -129,6 +129,9 @@ class OnlineTest {
 
     private fun shot(k: String, name: String) = p.save("$k-$name")
 
+    /** Dark keys of the phone, for a light page. */
+    private fun lightKeys() = rule.activity.window.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightNavigationBars }
+
     @Test
     fun hostsAndPlays() = host("o", 1)
 
@@ -173,12 +176,14 @@ class OnlineTest {
         p.press("So'z aytish")
         p.pass(500)
         shot(k, "06-words")
+        if (theme == 1) assertTrue("tizim klavishlari oq varaqda ko'rinmaydi", lightKeys())
         p.tap("Salom!")
         p.until(what = "so'z yetdi") { friend?.session?.state?.friend?.reactId == 1 }
         friend?.session?.react(1)
         p.until(what = "do'st so'zi") { p.seen("Zo'r!") }
         p.pass(300)
         shot(k, "07-bubble")
+        assertFalse("tizim klavishlari stolda ko'rinmaydi", lightKeys())
         var n = 0
         while (state?.stage == Stage.PLAYING && n < 60) {
             p.until(60_000, "navbat yoki yakun") { canMove() || state?.stage != Stage.PLAYING }

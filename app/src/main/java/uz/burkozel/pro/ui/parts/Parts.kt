@@ -53,6 +53,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,7 +79,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import uz.burkozel.pro.R
+import uz.burkozel.pro.ui.activity
 import uz.burkozel.pro.ui.look.Corners
 import uz.burkozel.pro.ui.look.Velvet
 import uz.burkozel.pro.ui.look.Words
@@ -268,6 +272,7 @@ fun Head(text: String, modifier: Modifier = Modifier) = Text(text, modifier, loo
 fun BottomSheet(open: Boolean, onClose: (() -> Unit)?, modifier: Modifier = Modifier, paper: Boolean = false, scrim: Float = 0.45f, content: @Composable ColumnScope.() -> Unit) {
     val l = look
     if (open && onClose != null) BackHandler(onBack = onClose)
+    NavKeys(open)
     Box(modifier.fillMaxSize()) {
         AnimatedVisibility(open, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)).clickable(remember { MutableInteractionSource() }, null) { onClose?.invoke() })
@@ -281,6 +286,20 @@ fun BottomSheet(open: Boolean, onClose: (() -> Unit)?, modifier: Modifier = Modi
                 verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
             )
         }
+    }
+}
+
+/** Over the table the keys of the phone are white; on a light sheet they would disappear. */
+@Composable
+private fun NavKeys(open: Boolean) {
+    val window = activity()?.window ?: return
+    val view = LocalView.current
+    val dark = look.dark
+    DisposableEffect(open, dark) {
+        val c = WindowCompat.getInsetsController(window, view)
+        val before = c.isAppearanceLightNavigationBars
+        if (open) c.isAppearanceLightNavigationBars = !dark
+        onDispose { if (open) c.isAppearanceLightNavigationBars = before }
     }
 }
 
