@@ -81,8 +81,8 @@ class RelayTest {
         val room = Room(Room.newCode())
         val a = HostSession(room, "Bir") { }
         val b = GuestSession(room, "Ikki") { }
-        val ca = OnlineClient(a, relaysA)
-        val cb = OnlineClient(b, relaysB)
+        val ca = OnlineClient(a, relaysA, near = false)
+        val cb = OnlineClient(b, relaysB, near = false)
         ca.start()
         cb.start()
         try {
@@ -116,6 +116,50 @@ class RelayTest {
         } finally {
             x.stop()
             y.stop()
+        }
+    }
+
+    /** Two phones in one Wi-Fi find each other without any server; another room next to them stays apart. */
+    @Test
+    fun withoutInternet() {
+        val code = Room.newCode()
+        val stranger = GuestSession(Room(Room.newCode()), "Begona") { }
+        val cs = OnlineClient(stranger, emptyList())
+        cs.start()
+        val a = HostSession(Room(code), "Bir", 3) { }
+        val b = GuestSession(Room(code), "Ikki") { }
+        val c = GuestSession(Room(code), "Uch") { }
+        val clients = listOf(a, b, c).map { OnlineClient(it, emptyList(), think = { r -> uz.burkozel.engine.Game.chooseBotMove(r, 0, 1) }) }
+        try {
+            val t = System.nanoTime()
+            clients.forEach { it.start() }
+            waitFor("topishish", 20_000, { clients.joinToString("\n") { it.describe() } }) { listOf(a, b, c).all { it.state.stage == Stage.PLAYING } }
+            println("Wi-Fi: uch telefon ${(System.nanoTime() - t) / 1_000_000} ms da topishdi")
+            // a player goes away and comes back
+            clients[2].reconnect()
+            val end = System.currentTimeMillis() + 120_000
+            while (a.state.stage == Stage.PLAYING) {
+                assertTrue("o'yin to'xtab qoldi\n" + clients.joinToString("\n") { it.describe() }, System.currentTimeMillis() < end)
+                for (s in listOf(a, b, c)) s.state.view?.takeIf { it.myTurn && !s.state.sending && s.state.stage == Stage.PLAYING }?.let { s.play(move(it)) }
+                Thread.sleep(5)
+            }
+            for (g in listOf(b, c)) {
+                waitFor("raund oxiri") { g.state.result?.fair != null }
+                assertEquals(true, g.state.result?.fair)
+            }
+            assertEquals(Stage.JOINING, stranger.state.stage)
+            // one leaves, a bot takes his cards
+            clients[2].leave()
+            waitFor("xayrlashuv") { a.state.players.any { it.bot } }
+            a.ready()
+            b.ready()
+            waitFor("keyingi raund") { a.state.round == 2 && b.state.round == 2 }
+            waitFor("bot yuradi", 40_000) {
+                for (s in listOf(a, b)) s.state.view?.takeIf { it.myTurn && !s.state.sending && s.state.stage == Stage.PLAYING }?.let { s.play(move(it)) }
+                a.state.stage == Stage.ROUND_END || a.state.stage == Stage.GAME_END
+            }
+        } finally {
+            (clients + cs).forEach { it.close() }
         }
     }
 
