@@ -139,7 +139,7 @@ jobs:
           if [ -f "$d/$f" ]; then exit 0; fi
           mkdir -p "$d"
           for base in https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
-            if curl -fsSL --retry 5 --retry-all-errors --retry-delay 12 -o "$d/$f.part" "$base/org/robolectric/android-all-instrumented/$v/$f"; then break; fi
+            if curl -fsSL --connect-timeout 20 --speed-limit 20000 --speed-time 20 --max-time 240 --retry 4 --retry-all-errors --retry-delay 10 -o "$d/$f.part" "$base/org/robolectric/android-all-instrumented/$v/$f"; then break; fi
           done
           echo "3fdac2d463f431c6b8d83b9d0ca739e795de75fffedee648c6761bd4bd864701  $d/$f.part" | sha256sum -c
           mv "$d/$f.part" "$d/$f"
