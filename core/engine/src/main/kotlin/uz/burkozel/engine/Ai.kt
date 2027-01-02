@@ -3,7 +3,7 @@ package uz.burkozel.engine
 import java.util.Random
 
 /** One possible action of the player to move. */
-data class Move(val type: Int, val mask: Long) {
+data class Move(val type: Int, val mask: Long, /** Further choice in the other games: a suit, a rank or a place on the table. */ val arg: Int = 0) {
     companion object {
         const val LEAD = 0
         const val UP = 1
@@ -82,11 +82,7 @@ class Ai(private val rnd: Random) {
         val t = r.trump
         val partnerWins = r.teams && r.team(r.best) == r.team(p)
         val beat = if (partnerWins) 0L else cheapestBeat(h, r.bestMask, t)
-        if (beat != 0L) {
-            val trumpsUsed = Cards.count(beat and Cards.suitMask(t))
-            val worth = r.tablePoints() + Cards.pointsOf(beat) >= 10 || trumpsUsed == 0 || Cards.count(h) <= r.k
-            if (worth) return Move(Move.UP, beat)
-        }
+        if (beat != 0L) return Move(Move.UP, beat)
         var m = 0L
         repeat(r.k) {
             var pick = -1
@@ -156,6 +152,17 @@ class Ai(private val rnd: Random) {
         return q == np
     }
 
+    /** A deal in which nobody could have beaten what he answered face down; the best of a few when that is rare. */
+    private fun deal(real: Round, viewer: Int, out: Round): Double {
+        var w = 1.0
+        for (i in 0 until 12) {
+            determinize(real, viewer, out)
+            w = likelihood(real, viewer, out)
+            if (w >= 1.0) break
+        }
+        return w
+    }
+
     /** Likelihood of the observed face-down answers under the sampled hands (1 = fully consistent). */
     fun likelihood(real: Round, viewer: Int, sample: Round): Double {
         var w = 1.0
@@ -164,11 +171,8 @@ class Ai(private val rnd: Random) {
             if (p == viewer || real.obsDrawn[i] != real.cardsDrawn[p]) continue
             val att = real.obsAttack[i]
             val t = real.obsTrump[i]
-            val beat = cheapestBeat(sample.hand[p], att, t)
-            if (beat == 0L) continue
-            val trumpsUsed = Cards.count(beat and Cards.suitMask(t))
-            if (trumpsUsed == 0) w *= 0.15
-            else if (real.obsPoints[i] >= 10) w *= 0.3
+            // whoever can beat has to: face-down cards prove that there was no answer
+            if (cheapestBeat(sample.hand[p], att, t) != 0L) w *= 0.001
         }
         return w
     }
@@ -188,8 +192,7 @@ class Ai(private val rnd: Random) {
         var wsum = 0.0
         while ((samples < minSamples || System.currentTimeMillis() < end) && samples < 2000) {
             if (stop()) break
-            determinize(real, p, det)
-            val w = likelihood(real, p, det)
+            val w = deal(real, p, det)
             for (i in moves.indices) {
                 sim.copyFrom(det)
                 apply(sim, p, moves[i])
@@ -210,8 +213,7 @@ class Ai(private val rnd: Random) {
         var yes = 0.0
         var all = 0.0
         repeat(samples) {
-            determinize(real, viewer, det)
-            val w = likelihood(real, viewer, det)
+            val w = deal(real, viewer, det)
             all += w
             if (opps.any { cheapestBeat(det.hand[it], lead, real.trump) != 0L }) yes += w
         }
@@ -225,8 +227,7 @@ class Ai(private val rnd: Random) {
         var all = 0.0
         val t = real.trump
         repeat(samples) {
-            determinize(real, viewer, det)
-            val w = likelihood(real, viewer, det)
+            val w = deal(real, viewer, det)
             all += w
             if (cheapestBeat(det.hand[opp], lead, t) != 0L) yes += w
         }
@@ -315,12 +316,13 @@ class Ai(private val rnd: Random) {
                 return out
             }
             val h = Cards.list(r.hand[p])
+            val throwing = r.mayThrow(p)
             for (sub in 1 until (1 shl h.size)) {
                 if (Integer.bitCount(sub) != r.k) continue
                 var mk = 0L
                 for (i in h.indices) if (sub and (1 shl i) != 0) mk = mk or Cards.bit(h[i])
                 if (Cards.beats(mk, r.bestMask, r.trump)) out.add(Move(Move.UP, mk))
-                out.add(Move(Move.DOWN, mk))
+                if (throwing) out.add(Move(Move.DOWN, mk))
             }
             return out
         }

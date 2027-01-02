@@ -129,7 +129,7 @@ class RelayTest {
         val a = HostSession(Room(code), "Bir", 3) { }
         val b = GuestSession(Room(code), "Ikki") { }
         val c = GuestSession(Room(code), "Uch") { }
-        val clients = listOf(a, b, c).map { OnlineClient(it, emptyList(), think = { r -> uz.burkozel.engine.Game.chooseBotMove(r, 0, 1) }) }
+        val clients = listOf(a, b, c).map { OnlineClient(it, emptyList(), think = { r -> uz.burkozel.games.Brain.choose(r, 0, 1) }) }
         try {
             val t = System.nanoTime()
             clients.forEach { it.start() }

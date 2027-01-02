@@ -114,7 +114,7 @@ object FairDeck {
 
     fun commit(hostSeed: ByteArray, game: Int, round: Int): ByteArray = sha("commit", hostSeed, game, round)
 
-    fun deck(hostSeed: ByteArray, guestSeed: ByteArray, game: Int, round: Int): IntArray {
+    fun deck(hostSeed: ByteArray, guestSeed: ByteArray, game: Int, round: Int, size: Int = 36): IntArray {
         val key = sha("deck", hostSeed + guestSeed, game, round)
         var block = ByteArray(0)
         var at = 0
@@ -126,8 +126,8 @@ object FairDeck {
             }
             return block[at++].toInt() and 255
         }
-        val deck = IntArray(36) { it }
-        for (i in 35 downTo 1) {
+        val deck = IntArray(size) { it }
+        for (i in size - 1 downTo 1) {
             // values above the last full multiple are thrown away, so every order is equally likely
             val limit = 256 - 256 % (i + 1)
             var v = byte()

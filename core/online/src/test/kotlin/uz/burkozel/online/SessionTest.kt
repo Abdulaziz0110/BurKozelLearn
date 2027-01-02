@@ -11,6 +11,14 @@ import uz.burkozel.engine.Cards
 import uz.burkozel.engine.Ev
 import uz.burkozel.engine.Move
 import uz.burkozel.engine.TableView
+import uz.burkozel.games.Board
+import uz.burkozel.games.Durak
+import uz.burkozel.games.Ishon
+import uz.burkozel.games.Kind
+import uz.burkozel.games.Look
+import uz.burkozel.games.Pack
+import uz.burkozel.games.Pirra
+import uz.burkozel.games.Rules
 import java.util.PriorityQueue
 import java.util.Random
 
@@ -71,6 +79,19 @@ internal class Follower(private val who: String) {
 }
 
 class SessionTest {
+    private fun choose(l: Look, rnd: Random): Move? {
+        if (l is TableView) return choose(l, rnd)
+        val b = l as Board
+        if (!b.myTurn) return null
+        if (b.kind == Kind.ISHON && (b.moves.isEmpty() || b.moves.none { it.type == Ishon.BELIEVE } && rnd.nextInt(3) > 0)) {
+            // mostly honest: otherwise the pile never gets small
+            val name = if (b.info[0] > 0) b.info[0] else (6..14).filter { b.info[3] shr it and 1 == 0 }.maxByOrNull { Pack.count(Pack.of(b.hand, it)) } ?: 6
+            val own = Pack.of(b.hand, name)
+            return Move(Ishon.PUT, if (own != 0L) own else Pack.bit(Pack.list(b.hand)[0]), name)
+        }
+        return b.moves[rnd.nextInt(b.moves.size)]
+    }
+
     private fun choose(v: TableView, rnd: Random): Move? {
         if (!v.myTurn) return null
         if (v.canBura()) return Move(Move.BURA, 0)
@@ -87,7 +108,7 @@ class SessionTest {
     }
 
     /** A host and his guests; every guest has his own line in both directions. */
-    private inner class Desk(seed: Long, val n: Int, val teams: Boolean, loss: Double, delay: Int, guests: Int = n - 1) {
+    private inner class Desk(seed: Long, val n: Int, val teams: Boolean, loss: Double, delay: Int, guests: Int = n - 1, val rules: Rules = Rules(Kind.BURKOZEL, n, teams)) {
         val rnd = Random(seed)
         val room = Room("4829" + (10 + seed % 90))
         var time = 1000L
@@ -95,7 +116,7 @@ class SessionTest {
         val to = List(n) { BadLine(rnd, loss, delay) }
         val from = List(n) { BadLine(rnd, loss, delay) }
         val eyes = Array(n) { Follower(names[it]) }
-        var host: HostSession = HostSession(room, names[0], n, teams) { eyes[0].see(it) }
+        var host: HostSession = HostSession(room, names[0], rules) { eyes[0].see(it) }
         val guests = ArrayList<GuestSession?>()
 
         init {
@@ -115,13 +136,13 @@ class SessionTest {
             }
             for (m in host.outgoing(time)) for (i in guests.indices) to[i].send(time, m)
             for ((i, g) in guests.withIndex()) g?.outgoing(time)?.forEach { from[i].send(time, it) }
-            host.botTask(time)?.let { t -> choose(TableView.of(t.round, t.round.turn), rnd)?.let { host.botMove(t, it) } }
+            host.botTask(time)?.let { t -> choose(t.deal.look(t.deal.turn), rnd)?.let { host.botMove(t, it) } }
         }
 
         fun until(limitMs: Long, f: () -> Boolean) {
             val end = time + limitMs
             while (!f()) {
-                assertTrue("vaqt tugadi: " + all.joinToString { "${it.state.stage} ${it.state.round} ${it.state.view?.turn}" }, time < end)
+                assertTrue("vaqt tugadi: " + all.joinToString { "${it.state.stage} ${it.state.round} ${it.state.look?.turn}" }, time < end)
                 step()
             }
         }
@@ -129,7 +150,7 @@ class SessionTest {
         fun act() {
             for (s in all) {
                 val o = s.state
-                if (o.stage == Stage.PLAYING && !o.sending && rnd.nextInt(6) == 0) o.view?.let { v -> choose(v, rnd)?.let { s.play(it) } }
+                if (o.stage == Stage.PLAYING && !o.sending && rnd.nextInt(6) == 0) o.look?.let { v -> choose(v, rnd)?.let { s.play(it) } }
                 if ((o.stage == Stage.ROUND_END || o.stage == Stage.GAME_END) && !o.meReady && rnd.nextInt(10) == 0) s.ready()
             }
         }
@@ -168,8 +189,8 @@ class SessionTest {
                 rounds++
                 p.same(b)
                 if (fair) assertEquals("tekshiruv", true, b.result?.fair) else assertTrue("halol mezbon ayblandi", b.result?.fair != false)
-                assertEquals(120, a.result?.points?.sum())
-                if (a.stage == Stage.GAME_END) assertTrue(a.totals.any { it >= Session.KOZEL }) else assertTrue(a.totals.all { it < Session.KOZEL })
+                if (p.rules.kind == Kind.BURKOZEL) assertEquals(120, a.result?.points?.sum())
+                assertEquals(a.stage == Stage.GAME_END, p.rules.finished(a.totals.toIntArray()))
             }
         }
         assertTrue("$rounds", rounds > 0)
@@ -189,6 +210,28 @@ class SessionTest {
             for (i in 1 until n) assertEquals(0, p.eyes[i].gaps)
             assertTrue("$n kishi: xabar ${p.to[0].biggest} bayt", p.to[0].biggest < 3200)
             println("$n kishi, jamoa $teams: eng katta xabar ${p.to[0].biggest} bayt")
+        }
+    }
+
+    /** The other games over a bad line, with the phones being closed now and then. */
+    @Test
+    fun everyGame() {
+        val all = listOf(
+            Rules(Kind.DURAK, 2, variant = Durak.PUSH), Rules(Kind.DURAK, 4), Rules(Kind.O108, 2), Rules(Kind.O108, 3), Rules(Kind.PIRRA, 2, variant = Pirra.CLEAN), Rules(Kind.PIRRA, 4, true),
+            Rules(Kind.ISHON, 2), Rules(Kind.ISHON, 4), Rules(Kind.NINE, 3),
+        )
+        for ((i, r) in all.withIndex()) {
+            val p = Desk(50L + i, r.n, r.teams, 0.12, 500, rules = r)
+            if (r.teams) {
+                p.until(60_000) { p.guests.all { it?.state?.stage == Stage.LOBBY } && p.host.state.players.none { it.empty } }
+                p.host.begin()
+            }
+            playGames(p, 1) {
+                if (p.rnd.nextInt(400) == 0) p.host.save()?.let { d -> p.host = Session.restore(d, "Abdulaziz") { } as? HostSession ?: throw AssertionError("$r tiklanmadi") }
+            }
+            assertEquals(r, p.guest.state.rules)
+            println("$r: eng katta xabar ${p.to[0].biggest} bayt")
+            assertTrue("$r ${p.to[0].biggest}", p.to[0].biggest < 12_000)
         }
     }
 
@@ -330,7 +373,7 @@ class SessionTest {
                 p.step()
                 for (s in p.all) {
                     val o = s.state
-                    if (o.stage == Stage.PLAYING && !o.sending) o.view?.let { v -> choose(v, p.rnd)?.let { s.play(it) } }
+                    if (o.stage == Stage.PLAYING && !o.sending) o.look?.let { v -> choose(v, p.rnd)?.let { s.play(it) } }
                 }
             }
         }
@@ -462,7 +505,7 @@ class SessionTest {
             val p = Desk(60 + k, if (k % 3 == 0L) 3 else 2, false, 0.0, 50)
             p.until(20_000) { p.all.all { it.state.stage == Stage.PLAYING } }
             val f = HostSession::class.java.getDeclaredField("round").apply { isAccessible = true }
-            val r = f.get(p.host) as uz.burkozel.engine.Round
+            val r = (f.get(p.host) as uz.burkozel.games.Goat).round
             // swaps a card of his hand with a card deep in the stock
             val c = Cards.lowest(r.hand[0])
             val s = r.stock[18]

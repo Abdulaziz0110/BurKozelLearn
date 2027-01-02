@@ -1,8 +1,8 @@
 package uz.burkozel.online
 
-import uz.burkozel.engine.Game
 import uz.burkozel.engine.Move
-import uz.burkozel.engine.Round
+import uz.burkozel.games.Brain
+import uz.burkozel.games.Deal
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -15,7 +15,7 @@ class OnlineClient(
     relays: List<Relay> = Relays.PUBLIC,
     /** Also look for friends in the same Wi-Fi; null = only through the relays. */
     near: (() -> List<Way>)? = Lan::ways,
-    private val think: (Round) -> Move = { Game.chooseBotMove(it, 2, ThreadLocalRandom.current().nextLong()) },
+    private val think: (Deal) -> Move = { Brain.choose(it, 2, ThreadLocalRandom.current().nextLong()) },
     private val onLink: (Int) -> Unit = {},
 ) {
     private val seen: MutableSet<Long> = ConcurrentHashMap.newKeySet()
@@ -84,7 +84,7 @@ class OnlineClient(
             if (online > 0) session.outgoing(time()).forEach(::send) else session.tick(time())
             session.botTask(time())?.let { t ->
                 try {
-                    head.execute { session.botMove(t, think(t.round)) }
+                    head.execute { session.botMove(t, think(t.deal)) }
                 } catch (e: RejectedExecutionException) {
                     // closed meanwhile
                 }

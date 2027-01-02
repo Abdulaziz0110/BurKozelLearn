@@ -1,11 +1,14 @@
 package uz.burkozel.engine
 
+import uz.burkozel.games.Act
+import uz.burkozel.games.Look
+
 /**
  * The table as one player sees it. Seats are turned so that the viewer is always seat 0; nothing he may not know is inside.
  * Used by the screen for every kind of game and sent to the guest in an online game.
  */
 data class TableView(
-    val n: Int,
+    override val n: Int,
     val teams: Boolean,
     val handSize: Int,
     /** Cards of the viewer. */
@@ -17,13 +20,13 @@ data class TableView(
     val up: List<Boolean>,
     val trickActive: Boolean,
     val leader: Int,
-    val turn: Int,
+    override val turn: Int,
     val best: Int,
     val bestMask: Long,
     val k: Int,
     val winner: Int,
     val trickNo: Int,
-    val over: Boolean,
+    override val over: Boolean,
     val trump: Int,
     /** Open trump card under the stock, -1 when it has been drawn. */
     val openCard: Int,
@@ -35,8 +38,8 @@ data class TableView(
     val piles: List<Int>,
     val maxLead: Int,
     val buraPlayer: Int,
-) {
-    val myTurn: Boolean get() = turn == 0 && !over
+) : Look {
+    override val myTurn: Boolean get() = turn == 0 && !over
 
     // The same conditions as in Round, from what the viewer knows himself.
     fun canLead(m: Long): Boolean {
@@ -46,15 +49,18 @@ data class TableView(
 
     fun canAnswer(m: Long, faceUp: Boolean): Boolean {
         if (!myTurn || !trickActive || m and hand.inv() != 0L || Cards.count(m) != k) return false
-        return !faceUp || Cards.beats(m, bestMask, trump)
+        return if (faceUp) Cards.beats(m, bestMask, trump) else mayThrow()
     }
+
+    /** True when the viewer may answer face down; otherwise he has to beat. */
+    fun mayThrow(): Boolean = trickActive && (teams && best % 2 == 0 || Ai.cheapestBeat(hand, bestMask, trump) == 0L)
 
     fun canSwap(): Boolean = myTurn && !trickActive && openCard >= 0 && Cards.rank(openCard) == Cards.ACE &&
         Cards.has(hand, Cards.card(Cards.suit(openCard), Cards.SIX))
 
     fun canBura(): Boolean = myTurn && !trickActive && Cards.count(hand and Cards.suitMask(trump)) >= 4
 
-    fun allows(m: Move): Boolean = when (m.type) {
+    override fun allows(m: Move): Boolean = when (m.type) {
         Move.LEAD -> canLead(m.mask)
         Move.UP -> canAnswer(m.mask, true)
         Move.DOWN -> canAnswer(m.mask, false)
@@ -103,7 +109,7 @@ data class TableView(
  * One visible thing that happened at the table, for showing it with movement.
  * [player] is a seat, [cards] the faces the viewer may see (0 when he may not), [count] the number of cards.
  */
-data class Ev(val type: Int, val player: Int, val cards: Long = 0L, val count: Int = 0, val card: Int = -1) {
+data class Ev(val type: Int, val player: Int, val cards: Long = 0L, val count: Int = 0, val card: Int = -1) : Act {
     companion object {
         /** Hands have been dealt; cards = the viewer's hand, card = open trump card, count = cards in the stock. */
         const val DEAL = 0

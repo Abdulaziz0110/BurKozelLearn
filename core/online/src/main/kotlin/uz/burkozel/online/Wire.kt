@@ -3,6 +3,14 @@ package uz.burkozel.online
 import uz.burkozel.engine.Ev
 import uz.burkozel.engine.Move
 import uz.burkozel.engine.TableView
+import uz.burkozel.games.Act
+import uz.burkozel.games.Board
+import uz.burkozel.games.Flow
+import uz.burkozel.games.Kind
+import uz.burkozel.games.Look
+import uz.burkozel.games.Rules
+import uz.burkozel.games.Shift
+import uz.burkozel.games.Spot
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -10,7 +18,10 @@ import java.io.DataOutputStream
 import java.io.IOException
 
 /** An event with its number in the whole session. */
-data class NumberedEv(val id: Int, val ev: Ev)
+data class NumberedEv(val id: Int, val act: Act) {
+    /** The same in Burkozel. */
+    val ev: Ev get() = act as Ev
+}
 
 internal enum class Phase { LOBBY, SEED, PLAY, ROUND_END, GAME_END }
 
@@ -33,7 +44,7 @@ internal class HostMsg(
     val busy: Boolean,
     val stateId: Int,
     val ackMove: Int,
-    val teams: Boolean,
+    val rules: Rules,
     /** Seat of the reader at the table of the host. */
     val seat: Int,
     /** Turned: the reader comes first. */
@@ -42,7 +53,7 @@ internal class HostMsg(
     val round: Int,
     val phase: Phase,
     val commit: ByteArray,
-    val view: TableView?,
+    val view: Look?,
     val moveIndex: Int,
     val events: List<NumberedEv>,
     val totals: IntArray,
@@ -73,7 +84,7 @@ internal class OldVersion(val theirs: Int) : IOException("version $theirs")
 
 /** Compact binary form of the messages. The first byte is the version of the language. */
 internal object Wire {
-    const val VERSION = 2
+    const val VERSION = 3
     private const val MAX_NAME = 24
 
     fun key(game: Int, round: Int) = game * 1000 + round
@@ -99,12 +110,13 @@ internal object Wire {
     fun DataOutputStream.move(m: Move) {
         writeByte(m.type)
         writeLong(m.mask)
+        writeByte(m.arg)
     }
 
     fun DataInputStream.move(): Move {
         val t = readUnsignedByte()
         if (t > Move.BURA) throw IOException("move $t")
-        return Move(t, readLong())
+        return Move(t, readLong(), readUnsignedByte())
     }
 
     private fun DataOutputStream.ints(a: IntArray) {
@@ -142,6 +154,94 @@ internal object Wire {
         val f = readUnsignedByte()
         return Player(name, kind, f and 1 != 0, f and 2 != 0, f and 4 != 0, readInt(), readUnsignedByte())
     }
+
+    fun DataOutputStream.rules(r: Rules) {
+        writeByte(r.kind.ordinal)
+        writeByte(r.n)
+        writeBoolean(r.teams)
+        writeByte(r.variant)
+    }
+
+    fun DataInputStream.rules(): Rules {
+        val kind = Kind.entries.getOrNull(readUnsignedByte()) ?: throw IOException("game")
+        val n = readUnsignedByte()
+        val teams = readBoolean()
+        if (n !in 2..4 || teams && n != 4) throw IOException("$n players")
+        return Rules(kind, n, teams, readUnsignedByte())
+    }
+
+    private fun DataOutputStream.list(a: List<Int>) = ints(a.toIntArray())
+    private fun DataInputStream.list() = ints().toList()
+
+    private fun DataOutputStream.board(b: Board) {
+        rules(Rules(b.kind, b.n, b.teams, b.variant))
+        writeLong(b.hand)
+        list(b.counts)
+        writeByte(b.table.size)
+        for (s in b.table) {
+            writeByte(s.card)
+            writeByte(s.slot)
+            writeByte(s.layer)
+        }
+        for (x in intArrayOf(b.stock, b.open, b.heap, b.turn, b.sign)) writeByte(x)
+        writeBoolean(b.over)
+        list(b.piles)
+        list(b.info)
+        writeShort(b.moves.size)
+        for (m in b.moves) move(m)
+    }
+
+    private fun DataInputStream.board(): Board {
+        val r = rules()
+        val hand = readLong()
+        val counts = list()
+        val table = List(readUnsignedByte()) { Spot(readByte().toInt(), readUnsignedByte(), readUnsignedByte()) }
+        val x = IntArray(5) { readByte().toInt() }
+        val over = readBoolean()
+        val piles = list()
+        val info = list()
+        if (counts.size != r.n || piles.size != r.n || table.any { it.card >= 52 }) throw IOException("board")
+        return Board(r.kind, r.n, r.teams, r.variant, hand, counts, table, x[0], x[1], piles, x[2], x[3], over, x[4], info, List(readUnsignedShort()) { move() })
+    }
+
+    private fun DataOutputStream.look(l: Look) {
+        writeBoolean(l is Board)
+        if (l is Board) board(l) else view(l as TableView)
+    }
+
+    private fun DataInputStream.look(): Look = if (readBoolean()) board() else view()
+
+    private fun DataOutputStream.act(a: Act) {
+        writeBoolean(a is Flow)
+        if (a is Flow) {
+            writeByte(a.note)
+            writeByte(a.seat)
+            writeShort(a.arg)
+            writeByte(a.shifts.size)
+            for (s in a.shifts) {
+                writeByte(s.card)
+                writeByte(s.from)
+                writeByte(s.to)
+                writeByte(s.slot)
+                writeByte(s.layer)
+            }
+        } else {
+            a as Ev
+            writeByte(a.type)
+            writeByte(a.player)
+            writeLong(a.cards)
+            writeByte(a.count)
+            writeByte(a.card)
+        }
+    }
+
+    private fun DataInputStream.act(): Act = if (readBoolean()) {
+        val note = readUnsignedByte()
+        val seat = readUnsignedByte()
+        val arg = readShort().toInt()
+        if (seat > 3) throw IOException("seat")
+        Flow(List(readUnsignedByte()) { Shift(readByte().toInt(), readUnsignedByte(), readUnsignedByte(), readUnsignedByte(), readUnsignedByte()) }, note, seat, arg)
+    } else Ev(readUnsignedByte(), readUnsignedByte(), readLong(), readUnsignedByte(), readByte().toInt())
 
     private fun DataOutputStream.view(v: TableView) {
         writeByte(v.n)
@@ -199,7 +299,7 @@ internal object Wire {
         writeBoolean(m.busy)
         writeInt(m.stateId)
         writeInt(m.ackMove)
-        writeBoolean(m.teams)
+        rules(m.rules)
         writeByte(m.seat)
         writeByte(m.players.size)
         for (p in m.players) player(p)
@@ -208,16 +308,12 @@ internal object Wire {
         writeByte(m.phase.ordinal)
         bytes(m.commit)
         writeBoolean(m.view != null)
-        m.view?.let { view(it) }
+        m.view?.let { look(it) }
         writeShort(m.moveIndex)
         writeByte(m.events.size)
         for (e in m.events) {
             writeInt(e.id)
-            writeByte(e.ev.type)
-            writeByte(e.ev.player)
-            writeLong(e.ev.cards)
-            writeByte(e.ev.count)
-            writeByte(e.ev.card)
+            act(e.act)
         }
         ints(m.totals)
         ints(m.goats)
@@ -237,14 +333,14 @@ internal object Wire {
 
     fun readHost(b: ByteArray): HostMsg = read(b) {
         val m = HostMsg(
-            hostId = readLong(), left = readBoolean(), busy = readBoolean(), stateId = readInt(), ackMove = readInt(), teams = readBoolean(), seat = readUnsignedByte(),
+            hostId = readLong(), left = readBoolean(), busy = readBoolean(), stateId = readInt(), ackMove = readInt(), rules = rules(), seat = readUnsignedByte(),
             players = List(readUnsignedByte()) { player() }, game = readInt(), round = readInt(),
             phase = Phase.entries.getOrNull(readUnsignedByte()) ?: throw IOException("phase"),
             commit = bytes(),
-            view = if (readBoolean()) view() else null,
+            view = if (readBoolean()) look() else null,
             moveIndex = readUnsignedShort(),
             events = List(readUnsignedByte()) {
-                NumberedEv(readInt(), Ev(readUnsignedByte(), readUnsignedByte(), readLong(), readUnsignedByte(), readByte().toInt()))
+                NumberedEv(readInt(), act())
             },
             totals = ints(), goats = ints(),
             result = if (readBoolean()) WireResult(ints(), ints(), readByte().toInt(), bytes(), List(readUnsignedByte()) { bytes() }, readUnsignedByte(), List(readUnsignedShort()) { move() }) else null,

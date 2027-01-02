@@ -178,8 +178,11 @@ class Round {
 
     fun isLegalResponse(p: Int, m: Long, faceUp: Boolean): Boolean {
         if (over || !trickActive || turn != p || m and hand[p].inv() != 0L || Cards.count(m) != k) return false
-        return !faceUp || Cards.beats(m, bestMask, trump)
+        return if (faceUp) Cards.beats(m, bestMask, trump) else mayThrow(p)
     }
+
+    /** Whoever can beat has to beat. Cards go face down only without an answer, or onto a trick the partner is winning. */
+    fun mayThrow(p: Int): Boolean = teams && team(best) == team(p) || Ai.cheapestBeat(hand[p], bestMask, trump) == 0L
 
     /** Cards whose position the viewer knows (own hand, face-up cards, own buried cards, public facts). */
     fun knownTo(viewer: Int): Long {

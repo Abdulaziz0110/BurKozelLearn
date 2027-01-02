@@ -1,11 +1,13 @@
 package uz.burkozel.online
 
-import uz.burkozel.engine.Ai
-import uz.burkozel.engine.Ev
-import uz.burkozel.engine.Events
 import uz.burkozel.engine.Move
-import uz.burkozel.engine.Round
 import uz.burkozel.engine.TableView
+import uz.burkozel.games.Act
+import uz.burkozel.games.Board
+import uz.burkozel.games.Deal
+import uz.burkozel.games.Kind
+import uz.burkozel.games.Look
+import uz.burkozel.games.Rules
 import uz.burkozel.online.Wire.bytes
 import uz.burkozel.online.Wire.move
 import java.io.ByteArrayInputStream
@@ -64,8 +66,8 @@ data class OnlineState(
     val code: String,
     val host: Boolean,
     val players: List<Player> = emptyList(),
-    val teams: Boolean = false,
-    val view: TableView? = null,
+    val rules: Rules = Rules(Kind.BURKOZEL, 2),
+    val look: Look? = null,
     val game: Int = 1,
     val round: Int = 0,
     val events: List<NumberedEv> = emptyList(),
@@ -80,6 +82,14 @@ data class OnlineState(
     /** Where the host sits, seen from here. */
     val hostSeat: Int = 0,
 ) {
+    val teams: Boolean get() = rules.teams
+
+    /** The table of Burkozel, null in the other games. */
+    val view: TableView? get() = look as? TableView
+
+    /** The table of the other games. */
+    val board: Board? get() = look as? Board
+
     val meReady: Boolean get() = players.firstOrNull()?.ready == true
 
     /** The other one at a table for two; null while nobody is there. */
@@ -90,7 +100,7 @@ data class OnlineState(
 }
 
 /** A bot has to think: whoever drives the session does it away from the lock and hands the move back. */
-class BotTask internal constructor(internal val key: Int, internal val index: Int, val round: Round)
+class BotTask internal constructor(internal val key: Int, internal val index: Int, val deal: Deal)
 
 /**
  * One side of an online game. All methods may be called from any thread. The session neither sleeps nor touches the network:
@@ -213,7 +223,6 @@ abstract class Session internal constructor(val room: Room, name: String, privat
         const val WAIT_READY_MS = 25_000L
         const val BOT_MS = 1100L
         const val BOT_AFTER_TRICK_MS = 1900L
-        const val KOZEL = 12
         const val REACTIONS = 8
         private const val KEEP_EVENTS = 40
 
@@ -291,11 +300,14 @@ private class Place {
  * The phone that keeps the cards and watches over the rules. The host sits at seat 0, the guests at the next ones;
  * empty seats can be given to bots. With [teams] the opposite seats play together.
  */
-class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = false, changed: (OnlineState) -> Unit) : Session(room, name, changed) {
+class HostSession(room: Room, name: String, private val rules: Rules, changed: (OnlineState) -> Unit) : Session(room, name, changed) {
+    constructor(room: Room, name: String, size: Int = 2, teams: Boolean = false, changed: (OnlineState) -> Unit) :
+        this(room, name, Rules(Kind.BURKOZEL, size.coerceIn(2, 4), teams && size == 4), changed)
+
     override val host get() = true
-    private val n = size.coerceIn(2, 4)
-    private val teams = teams && n == 4
-    private val sides = if (this.teams) 2 else n
+    private val n = rules.n
+    private val teams = rules.teams
+    private val sides = rules.sides
     private var keys = PairKeys.new()
     private var hostId = newId()
     private val places = MutableList(n) { Place() }
@@ -306,7 +318,7 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
     private var roundNo = 1
     private var phase = Phase.LOBBY
     private var hostSeed = FairDeck.newSeed()
-    private var round: Round? = null
+    private var round: Deal? = null
     private val moves = ArrayList<Move>()
     private var firstEvent = 0
     private var nextEvent = 0
@@ -340,7 +352,7 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
         else Player(p.name, p.kind, p.away && p.human, !p.human || heardLately(p), p.ready, p.reactId, p.react)
     }
 
-    private fun kozel(): Int = if (phase != Phase.GAME_END) -1 else (0 until sides).maxByOrNull { totals[it] } ?: -1
+    private fun kozel(): Int = if (phase != Phase.GAME_END) -1 else rules.loser(totals)
 
     override fun build(): OnlineState {
         val r = round
@@ -355,11 +367,11 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
                 phase == Phase.ROUND_END -> Stage.ROUND_END
                 else -> Stage.GAME_END
             },
-            code = room.code, host = true, players = people(0), teams = teams,
-            view = r?.let { TableView.of(it, 0) }, game = game, round = roundNo, events = ArrayList(places[0].events),
+            code = room.code, host = true, players = people(0), rules = rules,
+            look = r?.look(0), game = game, round = roundNo, events = ArrayList(places[0].events),
             totals = turned(totals, 0), goats = turned(goats, 0),
             result = if (r != null && r.over && (phase == Phase.ROUND_END || phase == Phase.GAME_END)) RoundResult(
-                List(sides) { r.sidePoints(it) }, List(sides) { r.penalty(it) }, r.buraPlayer, k, null
+                List(sides) { r.points(it) }, List(sides) { r.gain(it) }, r.bura, k, null
             ) else null,
             gone = gone ?: "",
         )
@@ -441,7 +453,7 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
             p.ackMove = w.id
             val r = round
             // a move for another moment (or one against the rules) is only confirmed: the guest then sees the true table
-            if (phase == Phase.PLAY && r != null && w.game == game && w.round == roundNo && w.index == moves.size && r.turn == seat && Ai.isLegal(r, seat, w.move)) make(w.move)
+            if (phase == Phase.PLAY && r != null && w.game == game && w.round == roundNo && w.index == moves.size && r.turn == seat && r.legal(w.move)) make(w.move)
             step()
             return
         }
@@ -556,18 +568,17 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
     private fun seeds() = places.drop(1).map { it.seed }
 
     private fun lay() {
-        val r = Round()
-        r.dealFixed(FairDeck.deck(hostSeed, seeds().fold(ByteArray(0)) { a, b -> a + b }, game, roundNo), n, teams, firstLeader())
+        val r = rules.deal(FairDeck.deck(hostSeed, seeds().fold(ByteArray(0)) { a, b -> a + b }, game, roundNo, rules.pack), firstLeader())
         round = r
         moves.clear()
         firstEvent = nextEvent
         phase = Phase.PLAY
-        note(List(n) { listOf(Events.deal(r, it)) })
+        note(r.opening())
         botAt = now + BOT_AFTER_TRICK_MS + 1200
         botIndex = -1
     }
 
-    private fun note(heard: List<List<Ev>>) {
+    private fun note(heard: List<List<Act>>) {
         val id = nextEvent
         for (v in 0 until n) {
             heard[v].forEachIndexed { i, e -> places[v].events.add(NumberedEv(id + i, e)) }
@@ -578,15 +589,16 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
 
     private fun make(m: Move) {
         val r = round ?: return
-        val trick = r.trickNo
-        note(Events.apply(r, m))
+        val seen = r.play(m)
+        note(seen)
         moves.add(m)
-        botAt = now + if (r.trickNo != trick) BOT_AFTER_TRICK_MS else BOT_MS
+        // more than one movement takes longer to look at
+        botAt = now + if (seen[0].size > 1) BOT_AFTER_TRICK_MS else BOT_MS
         if (!r.over) return
-        for (i in 0 until sides) totals[i] += r.penalty(i)
+        rules.add(totals, r)
         for (p in places) p.ready = false
         endedAt = now
-        phase = if (totals.any { it >= KOZEL }) Phase.GAME_END else Phase.ROUND_END
+        phase = if (rules.finished(totals)) Phase.GAME_END else Phase.ROUND_END
         if (phase == Phase.GAME_END) goats[kozel()]++
     }
 
@@ -614,7 +626,7 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
     @Synchronized
     override fun play(m: Move) {
         val r = round ?: return
-        if (phase != Phase.PLAY || r.turn != 0 || gone != null || !Ai.isLegal(r, 0, m)) return
+        if (phase != Phase.PLAY || r.turn != 0 || gone != null || !r.legal(m)) return
         make(m)
         step()
     }
@@ -648,7 +660,7 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
     @Synchronized
     override fun botMove(t: BotTask, m: Move) {
         val r = round ?: return
-        if (phase != Phase.PLAY || t.key != Wire.key(game, roundNo) || t.index != moves.size || places[r.turn].kind != Player.Kind.BOT || !Ai.isLegal(r, r.turn, m)) return
+        if (phase != Phase.PLAY || t.key != Wire.key(game, roundNo) || t.index != moves.size || places[r.turn].kind != Player.Kind.BOT || !r.legal(m)) return
         make(m)
         step()
     }
@@ -677,15 +689,15 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
         val table = if (phase == Phase.LOBBY || phase == Phase.SEED || busy) null else round
         fun order(a: List<Int>) = a.toIntArray()
         return HostMsg(
-            hostId = hostId, left = left, busy = busy, stateId = stateId, ackMove = places[seat].ackMove, teams = teams, seat = seat,
+            hostId = hostId, left = left, busy = busy, stateId = stateId, ackMove = places[seat].ackMove, rules = rules, seat = seat,
             players = if (busy) emptyList() else people(seat), game = game, round = roundNo, phase = phase,
             commit = if (phase == Phase.LOBBY) ByteArray(0) else FairDeck.commit(hostSeed, game, roundNo),
-            view = table?.let { TableView.of(it, seat) }, moveIndex = moves.size,
+            view = table?.look(seat), moveIndex = moves.size,
             events = if (busy) emptyList() else ArrayList(places[seat].events),
             totals = order(turned(totals, seat)), goats = order(turned(goats, seat)),
             result = if (table != null && table.over) WireResult(
-                order(turned(IntArray(4) { if (it < sides) table.sidePoints(it) else 0 }, seat)), order(turned(IntArray(4) { if (it < sides) table.penalty(it) else 0 }, seat)),
-                if (table.buraPlayer < 0) -1 else (table.buraPlayer - seat + n) % n, hostSeed, seeds(), firstLeader(), ArrayList(moves),
+                order(turned(IntArray(4) { if (it < sides) table.points(it) else 0 }, seat)), order(turned(IntArray(4) { if (it < sides) table.gain(it) else 0 }, seat)),
+                if (table.bura < 0) -1 else (table.bura - seat + n) % n, hostSeed, seeds(), firstLeader(), ArrayList(moves),
             ) else null,
         )
     }
@@ -697,8 +709,7 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
         val o = DataOutputStream(b)
         o.writeByte(MARK)
         o.writeUTF(room.code)
-        o.writeByte(n)
-        o.writeBoolean(teams)
+        with(Wire) { o.rules(rules) }
         o.writeLong(hostId)
         o.bytes(keys.encoded())
         o.bytes(keys.pub)
@@ -730,11 +741,11 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
     }
 
     companion object {
-        internal const val MARK = 3
+        internal const val MARK = 5
 
         internal fun read(i: DataInputStream, name: String, changed: (OnlineState) -> Unit): HostSession {
             val code = i.readUTF()
-            val s = HostSession(Room(code), name, i.readUnsignedByte(), i.readBoolean(), changed)
+            val s = HostSession(Room(code), name, with(Wire) { i.rules() }, changed)
             s.hostId = i.readLong()
             s.keys = PairKeys.of(i.bytes(), i.bytes())
             for ((k, p) in s.places.withIndex()) {
@@ -761,14 +772,14 @@ class HostSession(room: Room, name: String, size: Int = 2, teams: Boolean = fals
             val sums = IntArray(8) { i.readInt() }
             s.reactOutId = i.readInt()
             s.reactOut = i.readUnsignedByte()
-            val moves = List(i.readInt().also { check(it in 0..400) }) { i.move() }
+            val moves = List(i.readInt().also { check(it in 0..5000) }) { i.move() }
             val ready = s.places.map { it.ready }
             s.nextEvent = s.firstEvent
             if (phase != Phase.LOBBY && phase != Phase.SEED) {
                 s.lay()
                 for (m in moves) {
                     val r = s.round
-                    check(r != null && Ai.isLegal(r, r.turn, m))
+                    check(r != null && r.legal(m))
                     s.make(m)
                 }
             }
@@ -810,7 +821,7 @@ class GuestSession(room: Room, name: String, changed: (OnlineState) -> Unit) : S
     private var fair: Boolean? = null
     private var fairKey = 0
     /** What the host has shown at each moment of the round, to be compared with the true cards afterwards. */
-    private val seen = HashMap<Int, TableView>()
+    private val seen = HashMap<Int, Look>()
 
     private fun hostOnline() = heard != NEVER && now - heard < SILENT_MS
 
@@ -848,11 +859,12 @@ class GuestSession(room: Room, name: String, changed: (OnlineState) -> Unit) : S
                     else -> p
                 }
             },
-            teams = m.teams, view = m.view, game = m.game, round = m.round, events = m.events, totals = m.totals.toList(), goats = m.goats.toList(),
+            rules = m.rules, look = m.view, game = m.game, round = m.round, events = m.events, totals = m.totals.toList(), goats = m.goats.toList(),
             result = m.result?.let { r ->
-                val most = m.totals.indices.maxByOrNull { m.totals[it] } ?: -1
                 // the same side for everybody: the host counts from his own seat
-                val kozel = if (m.phase != Phase.GAME_END) -1 else m.totals.indices.filter { m.totals[it] == m.totals[most] }.minByOrNull { side(m, it) } ?: -1
+                val his = IntArray(4)
+                for (i in m.totals.indices) his[side(m, i)] = m.totals[i]
+                val kozel = if (m.phase != Phase.GAME_END) -1 else m.rules.loser(his).let { k -> m.totals.indices.first { side(m, it) == k } }
                 RoundResult(r.points.toList(), r.penalties.toList(), r.bura, kozel, fair)
             },
             sending = pending != null, gone = gone ?: "", hostSeat = m.players.size - m.seat,
@@ -860,7 +872,7 @@ class GuestSession(room: Room, name: String, changed: (OnlineState) -> Unit) : S
     }
 
     /** Side at the table of the host for a side as it is seen from here. */
-    private fun side(m: HostMsg, mine: Int) = if (m.teams) (m.seat + mine) % 2 else (m.seat + mine) % m.players.size
+    private fun side(m: HostMsg, mine: Int) = if (m.rules.teams) (m.seat + mine) % 2 else (m.seat + mine) % m.players.size
 
     override fun hear(plain: ByteArray) {
         val e = Wire.open(plain)
@@ -924,17 +936,16 @@ class GuestSession(room: Room, name: String, changed: (OnlineState) -> Unit) : S
         // a bot was sitting here when the cards were shuffled
         if (r.seeds[m.seat - 1].isEmpty()) return null
         if (!FairDeck.commit(r.hostSeed, m.game, m.round).contentEquals(commit) || !r.seeds[m.seat - 1].contentEquals(seed)) return false
-        val round = Round()
-        round.dealFixed(FairDeck.deck(r.hostSeed, r.seeds.fold(ByteArray(0)) { a, b -> a + b }, m.game, m.round), n, m.teams, r.firstLeader)
+        val round = m.rules.deal(FairDeck.deck(r.hostSeed, r.seeds.fold(ByteArray(0)) { a, b -> a + b }, m.game, m.round, m.rules.pack), r.firstLeader)
         for (i in 0..r.moves.size) {
             val s = seen[i]
-            if (s != null && s != TableView.of(round, m.seat)) return false
+            if (s != null && s != round.look(m.seat)) return false
             if (i == r.moves.size) break
             val x = r.moves[i]
-            if (!Ai.isLegal(round, round.turn, x)) return false
-            Ai.apply(round, round.turn, x)
+            if (!round.legal(x)) return false
+            round.apply(x)
         }
-        return round.over && r.points.indices.all { r.points[it] == round.sidePoints(side(m, it)) }
+        return round.over && r.points.indices.all { r.points[it] == round.points(side(m, it)) }
     }
 
     @Synchronized

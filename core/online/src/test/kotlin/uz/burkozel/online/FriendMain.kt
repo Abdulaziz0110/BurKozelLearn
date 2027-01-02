@@ -1,7 +1,7 @@
 package uz.burkozel.online
 
 import uz.burkozel.engine.Cards
-import uz.burkozel.engine.Game
+import uz.burkozel.games.Brain
 import uz.burkozel.engine.Move
 import uz.burkozel.engine.TableView
 import kotlin.system.exitProcess
@@ -35,7 +35,7 @@ fun main(args: Array<String>) {
     }
     val s = if (host) HostSession(Room(Room.newCode()), name, args[2].toInt(), false, changed) else GuestSession(Room(args[1]), name, changed)
     if (host) println("KOD ${s.room.code}")
-    val c = OnlineClient(s, think = { Game.chooseBotMove(it, 0, 1) })
+    val c = OnlineClient(s, think = { Brain.choose(it, 0, 1) })
     c.start()
     val end = System.currentTimeMillis() + 15 * 60_000
     var done = 0
