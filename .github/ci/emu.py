@@ -6,7 +6,7 @@ import glob, itertools, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 OUT = 'ciout'; os.makedirs(OUT, exist_ok=True)
-PKG = 'uz.burkozel.pro'; CARD = re.compile(r"^(pika|chillak|g'isht|chervi) (olti|yetti|sakkiz|to'qqiz|valet|dama|qirol|o'n|tuz)$")
+PKG = 'uz.burkozel.pro'; CARD = re.compile(r"^(pika|chillak|g'isht|chervi) (ikki|uch|to'rt|besh|olti|yetti|sakkiz|to'qqiz|valet|dama|qirol|o'n|tuz)$")
 passed, notes = [], []
 
 
@@ -167,6 +167,14 @@ NEW = ('Yurish', 'Tashlash', 'Urish', "Qo'yish", 'Olish')
 BARE = ("Bo'ldi", 'Olaman', 'Karta olish', "O'tkazib yuborish", 'Ishonaman', 'Ishonmayman!')
 
 
+def dealt():
+    """My cards can be touched; a round that a bura has ended at once is followed by the next one."""
+    ns = nodes(); b = button(ns, 'Keyingi raund')
+    if b is not None:
+        touch(*center(b)); return False
+    return bool(hand(ns))
+
+
 def newmove():
     """One move in any of the new games."""
     ns = nodes(); h = hand(ns)
@@ -237,10 +245,10 @@ try:
 
     # a game with bots that is left and continued; questions in the middle of it are for people
     tap('Yordam'); tap("Yo'q"); tap('Yopish')
-    tap("O'ynash"); need(until(lambda: cards(), 60), 'the cards are dealt'); shot('03-qol')
+    tap("O'ynash"); need(until(dealt, 90), 'the cards are dealt'); shot('03-qol')
     for _ in range(2):
-        need(until(move, 60), 'a move')
-    need(until(lambda: cards(), 60), 'the next turn comes'); time.sleep(1); h = cards(); back(); wait('Davom ettirish'); shot('04-tugamagan')
+        need(until(lambda: dealt() and move(), 90), 'a move')
+    need(until(dealt, 90), 'the next turn comes'); time.sleep(1); h = cards(); back(); wait('Davom ettirish'); shot('04-tugamagan')
     sh('am', 'force-stop', PKG); start(); game('Burkozel'); tap('Davom ettirish'); need(until(lambda: cards(), 60), 'the game goes on after the application has been killed'); time.sleep(1); soft(cards() == h, 'with the same cards', (h, cards())); back()
 
     # a table for three: a friend from the internet and a bot
