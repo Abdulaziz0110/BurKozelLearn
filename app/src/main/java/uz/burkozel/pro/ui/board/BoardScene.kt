@@ -197,7 +197,7 @@ private fun Other(s: Seat, c: BoardController, g: Plan, p: Int, kind: Kind) {
         if (s.bot) Pic(R.drawable.ic_robot, 15.dp, if (s.turn) gold else Velvet.textSoft, Modifier.graphicsLayer { alpha = beat })
         else Box(Modifier.size(9.dp).graphicsLayer { alpha = beat }.background(if (s.away) Velvet.textSoft.copy(alpha = 0.4f) else if (s.turn) gold else Velvet.textSoft, CircleShape))
         Text(s.name, Modifier.padding(start = 5.dp).weight(1f, fill = false), if (s.turn) gold else Velvet.text, style = Words.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(if (kind == Kind.PIRRA) stringResource(R.string.taken_cards, c.piles[p]) else n.toString(), Modifier.padding(start = 6.dp), Velvet.textSoft, style = Words.tiny, maxLines = 1)
+        Text(if (kind != Kind.PIRRA) n.toString() else if (g.n > 2) c.piles[p].toString() else stringResource(R.string.taken_cards, c.piles[p]), Modifier.padding(start = 6.dp), Velvet.textSoft, style = Words.tiny, maxLines = 1)
     }
 }
 

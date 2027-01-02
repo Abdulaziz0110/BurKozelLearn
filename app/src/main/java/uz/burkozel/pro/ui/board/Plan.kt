@@ -29,8 +29,10 @@ data class Plan(val w: Float, val h: Float, val n: Int, val kind: Kind) {
         val i = k - row * per
         val step = if (inRow <= 1) 0f else minOf(width * 0.94f, (w - 24 - width) / (inRow - 1))
         val off = i - (inRow - 1) / 2f
-        val bend = if (r == 1) 1f else 0f
-        return Pose(w / 2 + off * step, handTop(count) + height / 2 + row * rowGap(count) + off * off * 1.2f * bend, off * 2f * bend, 1f)
+        // the ends of a long fan hang down only a little
+        val edge = (inRow - 1) / 2f
+        val bend = if (r == 1) minOf(1f, 7f / (edge * edge * 1.2f).coerceAtLeast(0.1f)) else 0f
+        return Pose(w / 2 + off * step, handTop(count) + height / 2 + row * rowGap(count) + off * off * 1.2f * bend, off * 2f * (if (r == 1) minOf(1f, 5f / (edge * 2f).coerceAtLeast(0.1f)) else 0f), 1f)
     }
 
     fun seat(p: Int): Pair<Float, Float> = when (n) {

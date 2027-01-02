@@ -1,11 +1,12 @@
 # Burkozel
 
-Burkozel karta o'yini: do'stlar bilan (2, 3, 4 kishi yoki 2 ga 2), botlar bilan va hisoblashni o'rgatadigan darslar.
+Oltita karta o'yini bitta ilovada: **Burkozel, Durak, 108, Pirra, Ishonmayman, To'qqizlik**.
+Botlar bilan, do'stlar bilan (2, 3, 4 kishi) va har o'yin uchun darslar. Pul tikilmaydi.
 
 **O'rnatish:** https://github.com/Abdulaziz0110/BurKozelLearn/releases/latest/download/Burkozel.apk
 
 ## Do'stlar bilan o'ynash
-1. Necha kishi o'ynashini tanlang va "Kod olish"ni bosing.
+1. O'yinni va necha kishi o'ynashini tanlang, "Kod olish"ni bosing.
 2. Kodni do'stlaringizga yuboring.
 3. Ular "Kod yozish"ni bosib, kodni kiritadi.
 

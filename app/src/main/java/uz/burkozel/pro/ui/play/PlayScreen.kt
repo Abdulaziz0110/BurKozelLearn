@@ -114,7 +114,7 @@ fun PlayScreen(vm: PlayViewModel, onBack: () -> Unit) {
         over = {
             val r = ui.remark
             val before = ui.before
-            Notice(r != null && end == null, Modifier.align(Alignment.TopCenter)) { if (r != null && before != null) Remark(r, before, labels, { if (table.idle) vm.undo() }, vm::closeRemark) }
+            Notice(r != null && end == null && ui.hint == null, Modifier.align(Alignment.TopCenter)) { if (r != null && before != null) Remark(r, before, labels, { if (table.idle) vm.undo() }, vm::closeRemark) }
             LaunchedEffect(r) {
                 if (r != null) {
                     delay(if (r.loss <= 0.5) 1500 else if (r.canUndo) 7000 else 4000)
@@ -188,7 +188,7 @@ fun BoardControls(b: Board, names: List<String>, hand: Hand, idle: Boolean, inst
                 if (list.size == 1 || b.kind == Kind.DURAK && list.isNotEmpty()) onMove(list.maxByOrNull { m -> if (b.kind == Kind.DURAK) b.table.firstOrNull { it.slot == m.arg && it.layer == 0 }?.let { Pack.value(it.card) } ?: 0 else 0 } ?: list[0]) else hand.asking = list
             }, Modifier.weight(1f), Tone.SAFFRON, turn && ready[t] != null)
             if (b.myTurn) for (m in bare) BigButton(actionName(b, m.type), { onMove(m) }, Modifier.weight(1f), if (types.isEmpty()) Tone.SAFFRON else Tone.VELVET, turn)
-            if (!b.myTurn && types.isEmpty()) BigButton("", {}, Modifier.weight(1f), Tone.SAFFRON, false)
+            if (!b.myTurn && types.isEmpty()) BigButton(actionName(b, 0), {}, Modifier.weight(1f), Tone.SAFFRON, false)
         }
     }
 }

@@ -28,24 +28,14 @@ class ResumeTest {
     /** My move, whatever it is: the first card that a button accepts. */
     private fun move() {
         p.until(60_000, "navbat") { p.cards().isNotEmpty() }
-        val h = p.cards()
-        for (c in h) {
-            p.press(c)
-            for (b in listOf("Yurish", "Bosish")) if (p.can(b)) {
-                p.tap(b)
-                p.pass(300)
-                return
-            }
-            p.press(c)
-        }
-        for (c in h) if (!p.can("Yopiq tashlash")) p.press(c)
-        p.tap("Yopiq tashlash")
+        p.burkozelMove()
         p.pass(300)
     }
 
     private fun start(s: SettingsEntity) {
         runBlocking { p.app.repo.saveSettings(s) }
         p.app.prefs.change { it.copy(speed = 2) }
+        p.game()
         p.tap("O'ynash")
     }
 
@@ -100,8 +90,8 @@ class ResumeTest {
             // the most expensive card is usually a mistake
             val c = hand.maxByOrNull { n -> listOf("olti", "yetti", "sakkiz", "to'qqiz", "valet", "dama", "qirol", "o'n", "tuz").indexOfFirst { n.endsWith(" $it") } } ?: continue
             p.press(c)
-            if (!p.can("Yurish") && !p.can("Yopiq tashlash")) { p.press(c); move(); continue }
-            p.tap(if (p.can("Yurish")) "Yurish" else "Yopiq tashlash")
+            if (!p.can("Yurish") && !p.can("Berk tashlash")) { p.press(c); move(); continue }
+            p.tap(if (p.can("Yurish")) "Yurish" else "Berk tashlash")
             p.pass(200)
             val until = System.currentTimeMillis() + 2500
             while (System.currentTimeMillis() < until && !p.can("Qaytarish")) { p.pass(50); Thread.sleep(20) }

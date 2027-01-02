@@ -14,7 +14,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "app", "src", "main")
 RES = os.path.join(ROOT, "res")
 
 ICONS = dict(cards="cards-three:fill", learn="graduation-cap:fill", gear="gear-six:bold", back="arrow-left:bold",
-    lock="lock-simple:fill", check="check-circle:fill", play="play:fill", star="star:fill", close="x:bold", share="share-network:bold", copy="copy:bold",
+    check="check-circle:fill", play="play:fill", star="star:fill", close="x:bold", share="share-network:bold", copy="copy:bold",
     paste="clipboard-text:bold", offline="wifi-slash:bold", smile="smiley:bold", bulb="lightbulb:fill", eye="eye:fill",
     notebook="notebook:fill", book="book-open-text:fill", bolt="lightning:fill", users="users:fill",     download="download-simple:bold", warning="warning:fill", sound="speaker-high:bold", mute="speaker-slash:bold",
     vibrate="vibrate:bold", backspace="backspace:bold", shield="shield-check:fill", question="question:fill", right="caret-right:bold",

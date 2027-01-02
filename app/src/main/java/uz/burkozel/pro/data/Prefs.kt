@@ -19,7 +19,7 @@ data class Options(
     /** How each of the common games was played last: table (as above), strength of the bots, variant. */
     val games: Map<String, GameChoice> = emptyMap(),
 ) {
-    fun game(kind: uz.burkozel.games.Kind): GameChoice = games[kind.name] ?: GameChoice()
+    fun game(kind: uz.burkozel.games.Kind): GameChoice = games[kind.name] ?: GameChoice(variant = if (kind == uz.burkozel.games.Kind.DURAK) 1 else 0)
 
     /** Duration of a movement relative to the usual one. */
     val tempo: Float get() = when (speed) { 0 -> 1.6f; 2 -> 0.6f; else -> 1f }

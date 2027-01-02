@@ -127,9 +127,6 @@ fun LearnTab(kind: Kind, onKind: (Kind) -> Unit, onOpen: (String) -> Unit, modif
                 }
             }
         }
-        items(levels, key = { "${kind.name}${it.number}" }) { level ->
-            LevelCard(level, progress, passed, left, opened == level.number, next?.id, { opened = if (opened == level.number) 0 else level.number }, app.games::drop, onOpen)
-        }
         if (kind == Kind.BURKOZEL) item("daily") {
             Slip(Modifier.padding(horizontal = 16.dp), onClick = { onOpen(Routes.DAILY) }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -141,6 +138,9 @@ fun LearnTab(kind: Kind, onKind: (Kind) -> Unit, onOpen: (String) -> Unit, modif
                     Pic(R.drawable.ic_right, 20.dp, l.inkSoft)
                 }
             }
+        }
+        items(levels, key = { "${kind.name}${it.number}" }) { level ->
+            LevelCard(level, progress, passed, left, opened == level.number, next?.id, { opened = if (opened == level.number) 0 else level.number }, app.games::drop, onOpen)
         }
     }
 }

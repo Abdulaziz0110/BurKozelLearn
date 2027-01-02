@@ -113,7 +113,7 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
         },
         over = {
             val fb = ui.feedback
-            Notice(fb != null && end == null, Modifier.align(Alignment.TopCenter)) { fb?.let { FeedbackNote(it, labels, { table.idle }, vm::undo, vm::dismissFeedback) } }
+            Notice(fb != null && end == null && ui.hint == null, Modifier.align(Alignment.TopCenter)) { fb?.let { FeedbackNote(it, labels, { table.idle }, vm::undo, vm::dismissFeedback) } }
             val h = ui.hint
             Notice(h != null && ui.myTurn, Modifier.align(Alignment.TopCenter)) { h?.let { HintNote(it, labels, vm::dismissHint) } }
             LaunchedEffect(fb) {

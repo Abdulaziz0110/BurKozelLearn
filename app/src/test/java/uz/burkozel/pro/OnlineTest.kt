@@ -46,7 +46,7 @@ class OnlineTest {
 
     /** The other phone. Plays and goes on by itself. */
     private inner class Friend(val session: Session, near: Boolean = false) {
-        val client = OnlineClient(session, if (near) emptyList() else relay.relays, if (near) Lan::ways else null, { Game.chooseBotMove(it, 0, 1) }).also { it.start() }
+        val client = OnlineClient(session, if (near) emptyList() else relay.relays, if (near) Lan::ways else null, { uz.burkozel.games.Brain.choose(it, 0, 1) }).also { it.start() }
 
         @Volatile
         var pause = false
@@ -59,7 +59,9 @@ class OnlineTest {
                 while (!closed) {
                     val s = session.state
                     val v = s.view
+                    val b = s.board
                     if (!pause) when {
+                        s.stage == Stage.PLAYING && b != null && b.myTurn && !s.sending -> session.play(b.moves[0])
                         s.stage == Stage.PLAYING && v != null && v.myTurn && !s.sending -> session.play(simpleMove(v))
                         (s.stage == Stage.ROUND_END || s.stage == Stage.GAME_END) && !s.meReady -> session.ready()
                     }
@@ -107,7 +109,7 @@ class OnlineTest {
             Move.BURA -> p.tap("BURA!")
             else -> {
                 for (c in Cards.list(m.mask)) p.press(speak(c))
-                p.tap(when (m.type) { Move.LEAD -> "Yurish"; Move.UP -> "Bosish"; else -> "Yopiq tashlash" })
+                p.tap(when (m.type) { Move.LEAD -> "Yurish"; Move.UP -> "Urish"; else -> "Berk tashlash" })
             }
         }
     }
@@ -148,6 +150,7 @@ class OnlineTest {
 
     private fun host(k: String, theme: Int) {
         p.app.prefs.change { it.copy(theme = theme, speed = 2) }
+        p.game()
         p.tap("Kod olish")
         p.pass(500)
         assertFalse(p.can("Saqlash"))
@@ -230,7 +233,7 @@ class OnlineTest {
         p.pass(500)
         shot(k, "14-leave")
         p.tap("Chiqish")
-        p.until(what = "bosh sahifa") { p.can("Kod olish") }
+        p.until(what = "bosh sahifa") { p.can("Kod yozish") }
         p.until(what = "do'st xabar oldi") { friend?.session?.state?.stage == Stage.LEFT }
     }
 
@@ -276,7 +279,7 @@ class OnlineTest {
         p.pass(500)
         shot(k, "04-left")
         p.tap("Bosh sahifa")
-        p.until(what = "bosh sahifa") { p.can("Kod olish") }
+        p.until(what = "bosh sahifa") { p.can("Kod yozish") }
     }
 
     /** Plays through the screen until the end of this round. */
@@ -306,7 +309,10 @@ class OnlineTest {
 
     private fun three(k: String, theme: Int) {
         p.app.prefs.change { it.copy(name = "Abdulaziz", speed = 2, theme = theme) }
-        p.first { it == "3 kishi" }
+        p.game()
+        p.tap("3 kishi")
+        p.until(what = "tanlov") { runBlocking { p.app.repo.settingsNow() }.players == 3 }
+        p.pass(300)
         p.tap("Kod olish")
         p.until(what = "kod") { state?.stage == Stage.WAITING && p.app.hub.links.value > 0 }
         p.pass(600)
@@ -346,9 +352,10 @@ class OnlineTest {
     fun pairsWithBots() {
         val k = "p"
         p.app.prefs.change { it.copy(name = "Abdulaziz", speed = 2) }
-        p.first { it == "2 ga 2" }
-        // the friend panel is the first one with this choice
-        assertEquals(3, p.app.prefs.now.table)
+        p.game()
+        p.tap("2 ga 2")
+        p.until(what = "tanlov") { runBlocking { p.app.repo.settingsNow() }.teams }
+        p.pass(300)
         p.tap("Kod olish")
         p.until(what = "kod") { state?.stage == Stage.WAITING && p.app.hub.links.value > 0 }
         val a = Friend(GuestSession(Room(state?.code ?: ""), "Bobur") {})
@@ -402,7 +409,8 @@ class OnlineTest {
         val k = "w"
         relay.stop()
         Near.pretend = true
-        p.app.prefs.change { it.copy(name = "Abdulaziz", speed = 2, table = 0) }
+        p.app.prefs.change { it.copy(name = "Abdulaziz", speed = 2) }
+        p.game()
         p.tap("Kod olish")
         p.until(what = "kod") { state?.stage == Stage.WAITING }
         p.pass(6000)
@@ -444,5 +452,40 @@ class OnlineTest {
             other.close()
             h.close()
         }
+    }
+
+    /** One of the other games with a friend: the code, the cards, a whole round and the check of the deck. */
+    @Test
+    fun anotherGameWithAFriend() {
+        p.app.prefs.change { it.copy(name = "Abdulaziz", speed = 2) }
+        p.game("To'qqizlik")
+        p.tap("Kod olish")
+        p.until(what = "kod") { state?.stage == Stage.WAITING && p.app.hub.links.value > 0 }
+        p.pass(500)
+        shot("x", "01-waiting")
+        val f = Friend(GuestSession(Room(state?.code ?: ""), "Bobur") {})
+        friend = f
+        p.until(60_000, "o'yin") { state?.stage == Stage.PLAYING }
+        assertEquals(uz.burkozel.games.Kind.NINE, f.session.state.rules.kind)
+        var n = 0
+        while (true) {
+            p.until(60_000, "navbat") { p.can("Keyingi raund") || state?.board?.myTurn == true && state?.sending == false && (p.can("O'tkazib yuborish") || p.cards().isNotEmpty()) }
+            if (p.can("Keyingi raund")) break
+            val b = state?.board ?: continue
+            if (!b.myTurn) continue
+            p.pass(250)
+            val m = b.moves[0]
+            if (m.mask == 0L) { if (p.can("O'tkazib yuborish")) p.tap("O'tkazib yuborish") } else {
+                p.press(speak(Cards.lowest(m.mask)))
+                if (p.can("Yurish")) p.tap("Yurish")
+            }
+            if (n++ == 3) shot("x", "02-table")
+            p.pass(200)
+            assertTrue(n < 120)
+        }
+        p.pass(900)
+        shot("x", "03-end")
+        p.until(what = "tekshiruv") { f.session.state.result?.fair == true }
+        assertFalse("yordam bo'lmasligi kerak", p.shows("Maslahat"))
     }
 }

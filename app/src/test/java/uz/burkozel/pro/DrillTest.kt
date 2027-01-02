@@ -62,7 +62,7 @@ class DrillTest {
                     p.pass(300)
                     once("4-choice")
                     val o = listOf("Ha", "Bot 1", "0–20%", "0–10%").firstOrNull { p.can(it) }
-                    if (o != null) p.tap(o) else p.first { it.contains("%") || it.contains("bilan yurish") || it.contains("bosish") || it.contains("tashlash") || it.contains("almashtirish") || it.contains("Bura") }
+                    if (o != null) p.tap(o) else p.first { it.contains("%") || it.contains("bilan yurish") || it.contains("urish") || it.contains("tashlash") || it.contains("almashtirish") || it.contains("Bura") }
                     asked++
                 }
             }
@@ -80,13 +80,28 @@ class DrillTest {
         p.until(what = "natija") { runBlocking { p.app.repo.progress.first() }.any { it.stepId == id && it.attempts == 1 } }
     }
 
+    /** Turns the pages of a lesson and answers its questions, sometimes wrongly. */
+    private fun lesson(k: String) {
+        var n = 1
+        while (!p.can("O'qidim")) {
+            if (p.can("Davom")) {
+                p.tap("Davom")
+                p.pass(500)
+                if (n++ < 9) p.save("$k-$n-page")
+            } else p.first { it !in setOf("Davom", "O'qidim") }
+            assertTrue(n < 30)
+        }
+        p.save("$k-last")
+        p.tap("O'qidim")
+    }
+
     @Test
     fun lessonThenPoints() {
         p.tap("O'rganish")
         p.tap("Boshlash")
         p.pass(400)
         p.save("l-1-lesson")
-        p.tap("O'qidim")
+        lesson("l")
         p.pass(600)
         p.until(what = "qadam yozildi") { p.seen("1 / 33") }
         p.tap("Davom etish")
@@ -110,6 +125,7 @@ class DrillTest {
 
     @Test
     fun daily() {
+        p.tap("O'rganish")
         p.tap("Kunlik mashq")
         answer("q7")
     }
@@ -124,7 +140,7 @@ class DrillTest {
         var asked = 0
         var n = 0
         while (n++ < 400) {
-            p.until(60_000, "o'yin") { p.can("Javob") || p.shows("O'chirish") || p.can("Davom") || p.can("Yurish") || p.can("Yopiq tashlash") || p.can("Keyingi raund") || p.can("Yana o'ynash") || p.cards().isNotEmpty() }
+            p.until(60_000, "o'yin") { p.can("Javob") || p.shows("O'chirish") || p.can("Davom") || p.can("Yurish") || p.can("Berk tashlash") || p.can("Keyingi raund") || p.can("Yana o'ynash") || p.cards().isNotEmpty() }
             if (p.can("Yana o'ynash")) break
             when {
                 p.can("Davom") -> {
@@ -141,11 +157,7 @@ class DrillTest {
                 }
                 p.can("Keyingi raund") -> p.tap("Keyingi raund")
                 p.cards().isNotEmpty() -> {
-                    for (c in p.cards()) {
-                        if (p.can("Yurish") || p.can("Yopiq tashlash")) break
-                        p.press(c)
-                    }
-                    p.tap(if (p.can("Yurish")) "Yurish" else if (p.can("Bosish")) "Bosish" else "Yopiq tashlash")
+                    p.burkozelMove()
                     p.pass(300)
                 }
             }

@@ -61,6 +61,7 @@ class ShareTest {
 
     private fun fromTheCode() {
         p.app.prefs.change { it.copy(name = "Abdulaziz") }
+        p.game()
         p.tap("Kod olish")
         p.until(what = "kod") { p.app.hub.state.value?.stage == Stage.WAITING }
         p.pass(600)

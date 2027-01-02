@@ -2,7 +2,7 @@
 
 Expects: apk/Burkozel.apk, friend.jar, old/Burkozel.apk (the released version before, optional). Pictures go to ciout/.
 """
-import glob, os, re, subprocess, sys, time
+import glob, itertools, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 OUT = 'ciout'; os.makedirs(OUT, exist_ok=True)
@@ -108,6 +108,12 @@ def allow():
         wait('Allow', exact=True); tap('Allow', scroll=0)
 
 
+def game(name):
+    """Opens the page of a game: its tile is the part that can be pressed."""
+    b = button(nodes(), name) or fail('no game ' + name)
+    touch(*center(b)); wait('Kod olish')
+
+
 def start():
     sh('am', 'start', '-W', '-n', PKG + '/.MainActivity'); time.sleep(1)
 
@@ -136,34 +142,62 @@ def move():
     b = button(ns, 'BURA!')
     if b is not None:
         touch(*center(b)); return True
-    lead = not any(match(n, 'Bosish', True) for n in ns)
+    word = next((w for w in ('Yurish', 'Urish') if any(match(n, w, True) for n in ns)), 'Berk tashlash')
+    down = set()
+    # one card, then pairs and more: several cards may be asked for
+    for k in range(1, len(h) + 1):
+        for some in itertools.combinations(range(len(h)), k):
+            for i in down.symmetric_difference(some):
+                corner(h[i])
+            down = set(some); b = button(nodes(), word)
+            if b is not None:
+                touch(*center(b)); return True
+        if k == 2 and word != 'Berk tashlash':
+            break
+    for i in down:
+        corner(h[i])
+    return False
+
+
+def corner(n):
+    """Cards lie on each other: the left upper corner is the part that can be seen."""
+    a = [int(x) for x in re.findall(r'\d+', n.get('bounds'))]
+    touch(a[0] + max(8, (a[2] - a[0]) // 8), a[1] + max(8, (a[3] - a[1]) // 7))
+
+
+NEW = ('Yurish', 'Tashlash', 'Urish', "Qo'yish", 'Olish')
+BARE = ("Bo'ldi", 'Olaman', 'Karta olish', "O'tkazib yuborish", 'Ishonaman', 'Ishonmayman!')
+
+
+def newmove():
+    """One move in any of the new games."""
+    ns = nodes(); h = hand(ns)
+    if button(ns, 'Maslahat') is None and not any(n.get('content-desc') == 'Maslahat' and n.get('enabled') == 'true' for n in ns):
+        return False
     for c in h:
-        touch(*center(c)); ns = nodes(); b = button(ns, 'Yurish' if lead else 'Bosish')
+        corner(c); ns = nodes(); b = next((x for x in (button(ns, w) for w in NEW) if x is not None), None)
         if b is not None:
-            touch(*center(b)); return True
-        again = [n for n in hand(ns) if n.get('content-desc') == c.get('content-desc')]
-        if not again:
-            return False
-        touch(*center(again[0]))
-    for c in h:
-        b = button(nodes(), 'Yopiq tashlash')
-        if b is not None:
-            touch(*center(b)); return True
-        touch(*center(c))
-    b = button(nodes(), 'Yopiq tashlash')
+            touch(*center(b)); ns = nodes()
+            if any(match(n, 'Qaysi rangni', False) for n in ns):
+                touch(*center(next(n for n in ns if n.get('content-desc') == 'chervi' and n.get('clickable') == 'true')))
+            if any(match(n, 'Nima deysiz', False) for n in ns):
+                touch(*center(next(x for x in (button(ns, w) for w in '7 8 9 10 V D K T 6'.split()) if x is not None)))
+            return True
+        corner(c)
+    b = next((x for x in (button(nodes(), w) for w in BARE) if x is not None), None)
     if b is not None:
         touch(*center(b))
     return b is not None
 
 
-def play(until, what, limit=420):
+def play(until, what, limit=420, step=None):
     """Plays until one of the words is on the screen."""
     end = time.time() + limit; n = 0
     while time.time() < end:
         t = texts()
         if any(w in x for w in until for x in t):
             return n
-        if move():
+        if (step or move)():
             n += 1
         else:
             time.sleep(0.5)
@@ -201,7 +235,7 @@ try:
     if old:
         wait('Nima yangi'); time.sleep(1); shot('01-yangiliklar'); need(True, 'news are shown after the update'); tap('Yaxshi')
         tap("O'rganish"); wait('1 / 33'); need(True, 'the progress is still there'); tap("O'yin")
-    wait('Kod olish'); time.sleep(1); shot('02-boshi')
+    wait('Ishonmayman'); time.sleep(1); shot('02-boshi'); game('Burkozel')
 
     # a game with bots that is left and continued; questions in the middle of it are for people
     tap('Yordam'); tap("Yo'q"); tap('Yopish')
@@ -209,7 +243,7 @@ try:
     for _ in range(2):
         need(until(move, 60), 'a move')
     need(until(lambda: cards(), 60), 'the next turn comes'); time.sleep(1); h = cards(); back(); wait('Davom ettirish'); shot('04-tugamagan')
-    sh('am', 'force-stop', PKG); start(); tap('Davom ettirish'); need(until(lambda: cards(), 60), 'the game goes on after the application has been killed'); time.sleep(1); soft(cards() == h, 'with the same cards', (h, cards())); back()
+    sh('am', 'force-stop', PKG); start(); game('Burkozel'); tap('Davom ettirish'); need(until(lambda: cards(), 60), 'the game goes on after the application has been killed'); time.sleep(1); soft(cards() == h, 'with the same cards', (h, cards())); back()
 
     # a table for three: a friend from the internet and a bot
     tap('3 kishi'); tap('Kod olish')
@@ -224,6 +258,15 @@ try:
     tap('Keyingi raund' if any('Keyingi raund' in x for x in texts()) else "Yana o'ynash"); play(['Keyingi raund', "Yana o'ynash", 'chiqdi'], 'second round'); shot('09-ikkinchi')
     need(until(lambda: 'KETDI' in a.told(), 60), 'the friend has played two rounds'); need(until(lambda: any('chiqdi' in x for x in texts()), 60), 'the screen says that the friend has left'); shot('10-ketdi'); tap('Bosh sahifa')
 
+    # the new games with bots: a round of each
+    for name in ('Durak', '108', 'Pirra', "To'qqizlik", 'Ishonmayman'):
+        game(name); tap("O'ynash"); need(until(newmove, 60), name + ' begins'); shot('30-' + re.sub('[^a-zA-Z0-9]', '', name))
+        play(['Keyingi raund', "Yana o'ynash"], name, 600, newmove) if name != 'Ishonmayman' else [until(newmove, 40) for _ in range(5)]
+        need(True, name + ' goes on to the end'); shot('31-' + re.sub('[^a-zA-Z0-9]', '', name)); back()
+        if any('Keyingi raund' in x for x in texts()):
+            back()
+        wait('Kod olish'); back(); wait('Ishonmayman')
+
     # the other way: the friend has the code
     b = friend('host', 'Sardor', '2', '1'); need(until(lambda: 'KOD ' in b.told(), 30), 'the friend has a code'); code = re.search(r'KOD (\d{6})', b.told()).group(1)
     tap('Kod yozish')
@@ -235,7 +278,7 @@ try:
     # pictures
     sh('cmd', 'uimode', 'night', 'yes'); time.sleep(2); start(); time.sleep(1); shot('20-qorongi'); tap('Natijalar'); time.sleep(1); shot('21-natijalar'); tap("O'yin")
     sh('settings', 'put', 'system', 'font_scale', '1.3'); time.sleep(3); start(); time.sleep(1); shot('22-katta'); sh('settings', 'put', 'system', 'font_scale', '1.0'); sh('cmd', 'uimode', 'night', 'no'); time.sleep(2)
-    start(); sh('svc', 'wifi', 'disable'); sh('svc', 'data', 'disable'); time.sleep(3); tap('2 kishi'); tap('Kod olish'); wait("Internet yo'q", 40); shot('23-internetsiz'); need(True, 'without internet it says what to do'); tap('Bekor qilish'); sh('svc', 'wifi', 'enable'); sh('svc', 'data', 'enable')
+    start(); sh('svc', 'wifi', 'disable'); sh('svc', 'data', 'disable'); time.sleep(3); game('Burkozel'); tap('2 kishi'); tap('Kod olish'); wait("Internet yo'q", 40); shot('23-internetsiz'); need(True, 'without internet it says what to do'); tap('Bekor qilish'); sh('svc', 'wifi', 'enable'); sh('svc', 'data', 'enable')
     crash = adb('logcat', '-d', '-b', 'crash'); need(PKG not in crash, 'no crashes')
     print('ALL PASSED', len(passed), '| NOTES', notes)
 finally:

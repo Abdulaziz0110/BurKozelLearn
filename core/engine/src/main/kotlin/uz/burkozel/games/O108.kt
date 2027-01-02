@@ -54,7 +54,7 @@ class O108(rules: Rules) : Plain(rules) {
         shuffle(a, Random(seed))
         stock = a
         at = 0
-        scene(Say.SHUFFLE)
+        scene(Say.SHUFFLE, 0, a.size)
     }
 
     private fun draw(p: Int, k: Int) {

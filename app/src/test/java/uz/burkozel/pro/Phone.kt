@@ -13,7 +13,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import org.robolectric.Shadows.shadowOf
@@ -57,13 +59,42 @@ class Phone(val rule: Rule) {
 
     /** Presses an icon. */
     fun press(name: String) {
-        one(hasContentDescription(name) and hasClickAction()).performClick()
+        val n = one(hasContentDescription(name) and hasClickAction())
+        // cards of a big hand lie on each other: a finger finds the corner that can be seen
+        if (n.fetchSemanticsNode().config.contains(androidx.compose.ui.semantics.SemanticsProperties.Selected)) n.performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.12f, height * 0.14f)) } else n.performClick()
         rule.waitForIdle()
     }
 
     fun can(s: String) = count((hasText(s) or hasContentDescription(s)) and hasClickAction() and isEnabled()) > 0
     fun seen(s: String) = count(hasText(s, substring = true)) > 0
     fun shows(s: String) = seen(s) || count(hasContentDescription(s, substring = true)) > 0
+
+    /** Opens the page of a game from the first page. */
+    fun game(name: String = "Burkozel") {
+        tap(name)
+        pass(400)
+    }
+
+    /** One move of Burkozel, whatever the rules want: to lead, to beat or to throw face down. */
+    fun burkozelMove() {
+        if (can("BURA!")) {
+            tap("BURA!")
+            return
+        }
+        val h = cards()
+        val button = if (rule.onAllNodes(hasText("Yurish")).fetchSemanticsNodes().isNotEmpty()) "Yurish" else if (rule.onAllNodes(hasText("Urish")).fetchSemanticsNodes().isNotEmpty()) "Urish" else "Berk tashlash"
+        var now = 0
+        for (sub in (1 until (1 shl h.size)).sortedBy { Integer.bitCount(it) }) {
+            for (i in h.indices) if ((sub xor now) shr i and 1 == 1) press(h[i])
+            now = sub
+            if (can(button)) {
+                tap(button)
+                return
+            }
+        }
+        save("yurish-topilmadi")
+        throw AssertionError("yurish topilmadi: $button $h")
+    }
 
     fun back() {
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }

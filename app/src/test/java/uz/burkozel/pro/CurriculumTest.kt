@@ -5,6 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uz.burkozel.engine.QType
+import uz.burkozel.games.Kind
+import uz.burkozel.pro.ui.play.Exercises
 import uz.burkozel.engine.QuestionFactory
 import uz.burkozel.engine.Scenarios
 import uz.burkozel.pro.data.SettingsEntity
@@ -17,11 +19,12 @@ class CurriculumTest {
         assertEquals(ids.size, ids.toSet().size)
         for (s in Curriculum.allSteps) {
             when (s.kind) {
-                StepKind.LESSON -> assertTrue(s.lesson != 0)
+                StepKind.LESSON -> assertTrue(s.lesson)
                 StepKind.DRILL -> {
                     val d = s.drill
                     assertTrue(d != null && d.types.isNotEmpty() && d.need <= d.count && d.minTricks <= d.maxTricks)
                 }
+                StepKind.GYM, StepKind.PLAY -> assertTrue(s.gym != null || s.play != null)
                 StepKind.GAME -> {
                     val g = s.game
                     assertTrue(g != null && g.players in 2..4 && g.rounds >= 1)
@@ -29,19 +32,42 @@ class CurriculumTest {
                 }
             }
         }
-        // every level starts with a lesson
-        for (l in Curriculum.levels) assertEquals(StepKind.LESSON, l.steps.first().kind)
+        // every chapter starts with a lesson, and every lesson has its pages
+        for (k in Kind.entries) for (l in Courses.of(k)) assertEquals(StepKind.LESSON, l.steps.first().kind)
     }
 
+    private val pages by lazy { Lessons.parse(java.io.File("src/main/assets/lessons.txt").readText()) }
+
     @Test
-    fun unlockingIsSequential() {
-        val first = Curriculum.allSteps[0].id
-        val second = Curriculum.allSteps[1].id
-        assertTrue(Curriculum.isUnlocked(first, emptySet()))
-        assertFalse(Curriculum.isUnlocked(second, emptySet()))
-        assertTrue(Curriculum.isUnlocked(second, setOf(first)))
-        assertFalse(Curriculum.isPro(setOf(first)))
-        assertTrue(Curriculum.isPro(Curriculum.allSteps.map { it.id }.toSet()))
+    fun lessonsAreComplete() {
+        val steps = Kind.entries.flatMap { k -> Courses.of(k).flatMap { it.steps } }
+        assertEquals(steps.size, steps.map { it.id }.toSet().size)
+        assertEquals(steps.filter { it.kind == StepKind.LESSON }.map { it.id }.toSet(), pages.keys)
+        for ((id, l) in pages) {
+            assertTrue(id, l.size >= 3)
+            // a lesson without a question teaches nothing; the last one before the exam is a list of advice
+            assertTrue("$id savolsiz", id == "11.1" || l.any { it.check != null })
+            for (s in l) {
+                assertTrue("$id ${s.title}: matn uzun", s.text.length < 270)
+                s.check?.let { c ->
+                    assertTrue("$id ${s.title}", c.right in c.answers.indices && c.answers.size in 2..3 && c.why.isNotEmpty())
+                    assertEquals("$id ${s.title}", c.answers.size, c.answers.toSet().size)
+                }
+            }
+        }
+    }
+
+    /** Every exercise can be made and has a right answer. */
+    @Test
+    fun exercisesCanBeMade() {
+        val rnd = Random(4)
+        for ((_, levels) in Courses.others) for (s in levels.flatMap { it.steps }) {
+            val g = s.gym ?: continue
+            repeat(if (g.type == GymType.BEST || g.type == GymType.LATE) 2 else 12) {
+                val e = Exercises.make(g, rnd)
+                if (e.marking) assertTrue(e.mask != 0L) else assertTrue(s.id, e.right.isNotEmpty() && e.right.all { it < e.count })
+            }
+        }
     }
 
     @Test

@@ -206,7 +206,10 @@ class BoardController(private val sound: (Snd) -> Unit = {}) {
         }
         val leaving = f.shifts.any { it.from == Place.TABLE && it.to != Place.TABLE }
         if (leaving && f.note == Say.NOTHING) rest(520)
-        if (f.note == Say.SHUFFLE) stock = 0
+        if (f.note == Say.SHUFFLE) {
+            stock = f.arg
+            while (lying.size > 1) nodes.remove(lying.removeAt(0).first)
+        }
         if (f.note == Say.SUIT) sign = f.arg
         val said = f.note != Say.NOTHING && f.note != Say.DEAL && f.note != Say.SHUFFLE
         if (said) {

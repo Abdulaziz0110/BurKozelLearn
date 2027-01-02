@@ -30,6 +30,7 @@ class GameTest {
     private fun play(k: String, s: SettingsEntity, rounds: Int, shots: Boolean, untilKozel: Boolean = false) {
         runBlocking { p.app.repo.saveSettings(s) }
         p.app.prefs.change { it.copy(speed = 2) }
+        p.game()
         p.tap("O'ynash")
         if (shots) {
             p.pass(700)
@@ -83,38 +84,8 @@ class GameTest {
                 once("6-swap")
                 continue
             }
-            // the first legal answer that the buttons accept
-            val lead = !p.seen("Bosish")
-            if (lead) {
-                p.press(speak(h.minByOrNull { Cards.points(it) } ?: h[0]))
-                p.pass(300)
-                once("5-lead")
-                p.tap("Yurish")
-            } else {
-                var played = false
-                for (c in h) {
-                    p.press(speak(c))
-                    if (p.can("Bosish")) {
-                        p.pass(300)
-                        once("5-beat")
-                        p.tap("Bosish")
-                        played = true
-                        break
-                    }
-                    if (p.can("Yopiq tashlash") && c == h.last()) {
-                        p.tap("Yopiq tashlash")
-                        played = true
-                        break
-                    }
-                    if (!p.can("Yopiq tashlash")) continue
-                    p.press(speak(c))
-                }
-                if (!played) {
-                    // several cards are needed: throw the cheapest ones
-                    for (c in h) if (!p.can("Yopiq tashlash")) p.press(speak(c))
-                    p.tap("Yopiq tashlash")
-                }
-            }
+            if (turns < 4) once(if (rule.onAllNodes(androidx.compose.ui.test.hasText("Urish")).fetchSemanticsNodes().isNotEmpty()) "5-must" else "5-other$turns")
+            p.burkozelMove()
             p.pass(260)
             if (turns == 1) once("6-moving")
             assertTrue(turns < 200)
