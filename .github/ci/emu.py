@@ -249,7 +249,7 @@ try:
     tap('3 kishi'); tap('Kod olish')
     if not old:
         wait('Ismingiz nima?'); write('Abdulaziz'); tap('Saqlash'); allow()
-    wait('kutilmoqda'); time.sleep(1.5)
+    wait("joy bo'sh"); time.sleep(1.5)
     code = ''.join(re.findall(r'\d', next(x for x in texts() if x.startswith('Kod: ')))); need(len(code) == 6, 'there is a code'); shot('05-kutish')
     a = friend('join', code, 'Bobur', '2'); wait('Bobur', 90); shot('06-dost-keldi'); need(True, 'a friend comes over the internet')
     tap('Botlar bilan boshlash'); need(until(lambda: cards() or any('o\'ylayapti' in x for x in texts()), 90), 'the game with a friend and a bot begins'); shot('07-oyin')
