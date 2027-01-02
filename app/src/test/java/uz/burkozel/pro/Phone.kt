@@ -82,18 +82,18 @@ class Phone(val rule: Rule) {
             return
         }
         val h = cards()
-        val button = if (rule.onAllNodes(hasText("Yurish")).fetchSemanticsNodes().isNotEmpty()) "Yurish" else if (rule.onAllNodes(hasText("Urish")).fetchSemanticsNodes().isNotEmpty()) "Urish" else "Berk tashlash"
+        val buttons = listOf("Yurish", "Urish", "Berk tashlash")
         var now = 0
         for (sub in (1 until (1 shl h.size)).sortedBy { Integer.bitCount(it) }) {
             for (i in h.indices) if ((sub xor now) shr i and 1 == 1) press(h[i])
             now = sub
-            if (can(button)) {
-                tap(button)
+            buttons.firstOrNull { can(it) }?.let {
+                tap(it)
                 return
             }
         }
         save("yurish-topilmadi")
-        throw AssertionError("yurish topilmadi: $button $h")
+        throw AssertionError("yurish topilmadi: $h")
     }
 
     fun back() {

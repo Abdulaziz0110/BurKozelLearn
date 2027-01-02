@@ -107,7 +107,7 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
                 else -> stringResource(R.string.status_lead)
             }
             Controls(
-                Moves(myTurn, view.trickActive && ui.myTurn, ui.canLead, ui.canBeat, ui.canDown, ui.canSwap, ui.canBura, ui.mustBeat, ui.view?.let { it.trickActive && it.teams && it.best % 2 == 0 } == true), status, ui.thinking || ui.hintLoading,
+                Moves(myTurn, view.trickActive && ui.myTurn, ui.canLead, ui.canBeat, ui.canDown, ui.canSwap, ui.canBura, ui.mustBeat, ui.view?.let { it.trickActive && it.teams && it.best % 2 == 0 && it.canBeat() } == true), status, ui.thinking || ui.hintLoading,
                 { move(vm::lead) }, { move(vm::beat) }, { move(vm::throwDown) }, { move(vm::swap) }, { move(vm::bura) },
             )
         },

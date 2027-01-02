@@ -150,7 +150,7 @@ internal fun OnlineTable(s: OnlineState, links: Int, onLeave: () -> Unit) {
             Controls(
                 Moves(
                     myTurn, v != null && v.trickActive && v.myTurn, v?.canLead(selected) == true, v?.canAnswer(selected, true) == true, v?.canAnswer(selected, false) == true,
-                    v?.canSwap() == true, v?.canBura() == true, v != null && v.trickActive && v.myTurn && !v.mayThrow(), v != null && v.trickActive && v.teams && v.best % 2 == 0,
+                    v?.canSwap() == true, v?.canBura() == true, v != null && v.trickActive && v.myTurn && !v.mayThrow(), v != null && v.trickActive && v.teams && v.best % 2 == 0 && v.canBeat(),
                 ),
                 status, s.sending || v != null && !v.myTurn,
                 { move(Move.LEAD, selected) }, { move(Move.UP, selected) }, { move(Move.DOWN, selected) }, { move(Move.SWAP) }, { move(Move.BURA) },
