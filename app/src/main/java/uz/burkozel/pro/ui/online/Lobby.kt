@@ -59,6 +59,7 @@ import kotlinx.coroutines.withContext
 import uz.burkozel.online.OnlineState
 import uz.burkozel.online.Player
 import uz.burkozel.pro.R
+import uz.burkozel.pro.ui.screens.gameName
 import uz.burkozel.pro.online.spaced
 import uz.burkozel.pro.ui.LocalApp
 import uz.burkozel.pro.ui.look.CardPicture
@@ -131,13 +132,13 @@ internal fun HostWaiting(s: OnlineState, links: Int, onBack: () -> Unit, onCance
         }
     }
     BackHandler(onBack = onBack)
-    val message = stringResource(R.string.share_text, spaced(s.code))
+    val message = stringResource(R.string.share_text, spaced(s.code), stringResource(gameName(s.rules.kind)))
     val chooser = stringResource(R.string.share)
     var copied by remember { mutableStateOf(false) }
     val many = s.players.size > 2
     val come = s.friends.size
     val free = s.players.count { it.empty }
-    Page(stringResource(if (many) R.string.wait_title_many else R.string.wait_title), onBack) {
+    Page(stringResource(gameName(s.rules.kind)), onBack) {
         Scroll(16.dp) {
             Text(stringResource(R.string.wait_text), color = look.inkSoft)
             CodeCards(s.code)
@@ -188,7 +189,7 @@ internal fun GuestWaiting(s: OnlineState, onLeave: () -> Unit) {
     val host = s.players.getOrNull(s.hostSeat)
     val name = host?.name.orEmpty()
     val gone = host?.online == false
-    Page(stringResource(R.string.lobby_title), onLeave) {
+    Page(stringResource(gameName(s.rules.kind)), onLeave) {
         Scroll(18.dp) {
             SeatsTable(s, null)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {

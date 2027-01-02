@@ -52,6 +52,8 @@ data class TableView(
         return if (faceUp) Cards.beats(m, bestMask, trump) else mayThrow()
     }
 
+    fun canBeat(): Boolean = trickActive && Ai.cheapestBeat(hand, bestMask, trump) != 0L
+
     /** True when the viewer may answer face down; otherwise he has to beat. */
     fun mayThrow(): Boolean = trickActive && (teams && best % 2 == 0 || Ai.cheapestBeat(hand, bestMask, trump) == 0L)
 

@@ -1,5 +1,4 @@
-Do'stlar bilan endi 2, 3, 4 kishi yoki 2 ga 2 o'ynash mumkin. Kelmaganlar o'rniga bot o'ynaydi.
-Internet yo'q joyda ham: bitta Wi-Fi'dagi telefonlar bir-birini o'zi topadi.
-Bot bilan o'yindan chiqsangiz, o'sha joyidan davom etadi.
-Xato yurishni "Qaytarish" bilan qaytarib, yaxshirog'ini sinash mumkin.
+Beshta yangi o'yin: Durak, 108, Pirra, Ishonmayman va To'qqizlik. Botlar bilan ham, do'stlar bilan ham.
+Burkozelda ura olsangiz, urish shart. Berk tashlash faqat uradigan karta bo'lmaganda.
+Darslar qaytadan yozildi: qisqa sahifalar, savollar, mashqlar va har o'yinga imtihon.
 Do'stlaringiz ham shu versiyaga yangilashi kerak.

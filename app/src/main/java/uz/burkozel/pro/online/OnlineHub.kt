@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uz.burkozel.engine.Move
+import uz.burkozel.games.Kind
+import uz.burkozel.games.Rules
 import uz.burkozel.online.GuestSession
 import uz.burkozel.online.HostSession
 import uz.burkozel.online.OnlineClient
@@ -101,7 +103,8 @@ class OnlineHub(
         }
     }
 
-    fun host(size: Int = 2, teams: Boolean = false, code: String = Room.newCode()) = begin { HostSession(Room(code), name(), size, teams, ::changed) }
+    fun host(size: Int = 2, teams: Boolean = false, code: String = Room.newCode()) = host(Rules(Kind.BURKOZEL, size, teams), code)
+    fun host(rules: Rules, code: String = Room.newCode()) = begin { HostSession(Room(code), name(), rules, ::changed) }
 
     fun join(code: String) = begin { GuestSession(Room(code), name(), ::changed) }
 
@@ -184,7 +187,7 @@ class OnlineHub(
             s.stage == Stage.LEFT -> if (old?.stage != Stage.LEFT) tell(News.Gone(s.gone))
             s.host && came != null && (old?.stage == Stage.WAITING || s.stage == Stage.WAITING) -> tell(News.Came(came.name))
             !s.host && old?.stage == Stage.LOBBY && s.stage != Stage.LOBBY -> tell(News.Started)
-            s.stage == Stage.PLAYING && s.view?.myTurn == true && old?.view?.myTurn != true -> tell(News.MyTurn)
+            s.stage == Stage.PLAYING && s.look?.myTurn == true && old?.look?.myTurn != true -> tell(News.MyTurn)
             (s.stage == Stage.ROUND_END || s.stage == Stage.GAME_END) && old?.stage == Stage.PLAYING -> tell(News.RoundOver)
             else -> Unit
         }
@@ -194,7 +197,7 @@ class OnlineHub(
         val r = s.result ?: return
         // the number makes a repeated record of the same game harmless
         val who = s.friends.joinToString(", ") { it.name }
-        val g = OnlineGame("$started-${s.code}-${s.game}", System.currentTimeMillis(), who, r.kozel != 0, s.totals[0], s.totals.drop(1).max(), s.round)
+        val g = OnlineGame("$started-${s.code}-${s.game}", System.currentTimeMillis(), who, r.kozel != 0, s.totals[0], s.totals.drop(1).let { if (s.rules.good) it.max() else it.min() }, s.round)
         scope.launch { repo.recordOnline(g) }
     }
 

@@ -1,0 +1,464 @@
+=== 1.1
+# Kartalar
+Burkozelda 36 ta karta bor. To'rt rangning har birida 9 tadan: 6 dan tuzgacha. Kuchi shu tartibda oshadi, 10 qiroldan kuchli.
+[6P 7P 8P 9P VP DP KP 10P TP]
+# Ochkolar
+Tuz 11, o'nlik 10, qirol 4, dama 3, valet 2. Qolgan kartalarda ochko yo'q. Hammasi bo'lib 120 ochko.
+[TH 10H KH DH VH]
+? Tuz va o'nlik birga necha ochko?
++ 21
+- 20
+- 24
+! 11 + 10 = 21. Bu juftlikni ko'rganda o'ylamay "21" deb o'rganing.
+# Eng qimmat sakkizta
+4 ta tuz va 4 ta o'nlikda 84 ochko bor. Butun o'yin aslida shu sakkiz karta uchun.
+[TP 10P TC 10C TG 10G TH 10H]
+# Kim kimni uradi
+Bir xil rangda kattasi kichigini uradi. Ko'zir esa boshqa har qanday rangni uradi. Boshqa rangdagi oddiy karta hech narsani urmaydi.
+[7P | 9P]
+? Ko'zir chervi. 7♠ ni qaysi biri uradi?
++ 6♥
+- T♦
+- 6♠
+! Chervi ko'zir, shuning uchun uning oltiligi ham uradi. G'isht tuzi katta, lekin boshqa rangda.
+# Bir nechta karta
+Ikki karta bilan yurilsa, har biriga alohida uradigan karta kerak. Bittasiga yetmasa, ura olmaysiz.
+[7P TP | 8P 6H]
+? Ko'zir chervi. Javob yurilgan ikki kartani uradimi?
++ Ha
+- Yo'q
+! 8♠ yettilikni uradi, 6♥ esa tuzni.
+=== 2.1
+# Tarqatish
+2 yoki 3 kishida 5 tadan, 4 kishida 4 tadan karta beriladi. Koloda tagida bitta karta ochiq yotadi: uning rangi ko'zir.
+# Yurish
+Navbati kelgan odam bir rangdan 1 tadan 4 tagacha karta yuradi. Qolganlar xuddi shuncha karta bilan javob beradi.
+[8G 9G]
+# Urish majburiy
+Ura olsangiz, urasiz. Kartani berk tashlash faqat uradigan kartangiz yo'q bo'lganda mumkin. 2 ga 2 o'yinda sherigingiz yutib turgan bo'lsa, uni urish shart emas.
+[9P | VP 6C]
+? 9♠ yurildi, qo'lingizda V♠ va 6♣ bor. Nima qilasiz?
++ V♠ bilan uraman
+- 6♣ ni berk tashlayman
+- Istaganimni qilaman
+! Uradigan karta bor, demak urish shart.
+# Kim oladi
+Eng kuchli urgan odam stoldagi hamma kartani, berk tashlanganlarini ham oladi va keyingi yurishni qiladi. Keyin hamma kolodadan qo'lini to'ldiradi.
+# Yashirin karta
+Kolodaning eng oxirgi kartasi hech kimga ko'rinmaydi. Uni olgan odam hammaga ko'rsatadi va ko'zir shu kartaning rangiga o'zgaradi.
+# Tuz va oltilik
+Ochiq ko'zir tuz bo'lsa, o'sha rangning oltiligi bor odam navbatida ularni almashtiradi. Bura esa 4 ta ko'zir: raund darrov sizniki.
+[6H | TH]
+# Jarima
+60 va undan ko'p ochko: jarima yo'q. 30-59: 2 jarima. 1-29: 4 jarima. 0 ochko: 6 jarima. 12 jarima yig'gan kozel bo'ladi.
+? Raundda 58 ochko oldingiz. Jarima qancha?
++ 2
+- 0
+- 4
+! 60 ga 2 ochko yetmadi, shuning uchun 2 jarima.
+=== 3.1
+# Ikki sonni yodda tuting
+Yaxshi o'yinchi doim ikki sonni biladi: o'z ochkosi va raqib ochkosi. Har olishdan keyin faqat bittasiga qo'shing.
+# Tez qo'shish
+Avval tuz va o'nlikni, keyin maydasini qo'shing. T + 10 = 21, K + D + V = 9.
+[TC 10C KC]
+? Bu kartalarda necha ochko?
++ 25
+- 24
+- 21
+! 21 va yana qirolning 4 ochkosi.
+# Berk kartalar
+Berk tashlangan kartani ko'rmaysiz, ochkosini qo'shmang. Faqat nechta ekanini eslab qoling.
+[? ?]
+# Tekshirish
+Menda + raqibda + hali ko'rinmagan = 120. Uch son 120 bermasa, qayerdadir adashgansiz.
+? Sizda 34, raqibda 40 ochko ko'ringan. Ko'rinmagan ochko qancha?
++ 46
+- 50
+- 36
+! 120 − 34 − 40 = 46.
+# Nega kerak
+Jarima 30 va 60 da o'zgaradi. 57 ochkosi bor odamga bitta qirol juda qimmat, 40 ochkosi borga esa hozircha farqi yo'q.
+=== 4.1
+# Sakkiz katakli jadval
+Ko'z oldingizga jadval keltiring: to'rt rang, har birida tuz va o'nlik. Ochiq chiqqan kartani jadvaldan o'chiring.
+[TP 10P TC 10C TG 10G TH 10H]
+# O'nlik qachon eng katta
+Rangning tuzi chiqib ketgan bo'lsa, o'sha rangda o'nlik eng katta. Uni endi faqat ko'zir ura oladi.
+[10C]
+? T♣ allaqachon o'ynaldi. Raqibda ko'zir yo'q. 10♣ bilan yursangiz nima bo'ladi?
++ O'zimga qaytadi
+- Raqib uradi
+- Berk tashlab bo'lmaydi
+! Uradigan karta qolmagan, 10 ochko sizniki.
+# Xavfli yurish
+Tuzi hali chiqmagan rangning o'nligi bilan yurmang. Raqibda tuz bo'lsa, u urishga majbur va 21 ochko oladi.
+# Nechtasi qoldi
+Ko'rinmagan tuz va o'nliklar soni oxirgi yurishlarda nima uchun kurash ketishini ko'rsatadi.
+=== 5.1
+# Ko'zirni sanash
+Ko'zir 9 ta. Ulardan ochiq o'ynalganini, qo'lingizdagisini va ochiq yotganini ayiring. Qolgani raqibda, kolodada yoki berk kartalar ichida.
+? 3 tasi o'ynaldi, qo'lingizda 2 ta, bittasi ochiq yotibdi. Nechtasi ko'rinmagan?
++ 3
+- 4
+- 2
+! 9 − 3 − 2 − 1 = 3.
+# Ko'zir almashadi
+Oxirgi yashirin karta yangi ko'zirni belgilaydi. Boshida 35 noma'lum kartadan faqat 8 tasi eski ko'zir rangida, demak ko'zir 100 holatdan 77 tasida o'zgaradi.
+# Xulosa
+Eski ko'zirlarni koloda tugaguncha ishlating: keyin ular oddiy kartaga aylanishi mumkin. Yashirin karta esa har doim yangi ko'zir.
+# Uni kim oladi
+Kartani yutgan birinchi, keyin navbat bilan hamma bittadan oladi. 2 kishida yashirin karta kolodani tugatgan yurishni yutqazgan odamga tushadi.
+? 2 kishi o'ynayapti, kolodani tugatadigan yurish. Yashirin ko'zirni olish uchun nima qilish foydali?
++ Arzon kartada yutqazish
+- Albatta yutish
+- Farqi yo'q
+! Yutqazgan oxirgi kartani oladi, u esa aniq ko'zir.
+=== 6.1
+# Uchta son
+U: siz ko'rmagan kartalar. t: ulardan kartangizni uradiganlari. h: raqib qo'lidagi kartalar.
+# Tez hisob
+h × t : U ni hisoblang. 0,5 chiqsa, urilish ehtimoli 40 foizcha. 1 chiqsa, 70 foizcha. 2 va undan ko'p bo'lsa, 90 foizdan yuqori.
+? Uradigan kartalar 5 ta, ko'rinmaganlar 25 ta, raqibda 5 ta karta. Urilish ehtimoli taxminan qancha?
++ 70 foiz
+- 20 foiz
+- 90 foiz
+! 5 × 5 : 25 = 1, ya'ni 70 foizcha.
+# Aniq usul
+"Birortasi ham yo'q" ehtimolini toping va 100 foizdan ayiring. Har karta uchun bitta ko'paytma bo'ladi.
+# Berk karta aniq xabar
+Urish majburiy. Demak raqib berk tashlagan bo'lsa, unda o'sha yurishni uradigan karta aniq yo'q edi. Bu taxmin emas, bilim.
+[9G | ?]
+? Siz 9♦ yurdingiz, ko'zir ♥. Raqib berk tashladi. Unda nima aniq yo'q?
++ 9 dan katta ♦ va ko'zir
+- Hech narsa bilib bo'lmaydi
+- Faqat tuz
+! Bittasi bo'lganda u urishga majbur edi.
+=== 7.1
+# Chegara muhim
+45 dan 55 ga chiqish hech narsa bermaydi. 58 dan 61 ga chiqish esa 2 jarimadan qutqaradi. Har yurishda "chegaragacha qancha?" deb so'rang.
+# Raqib chegarasi
+2 kishida 61 ochko olsangiz, raqib 60 dan pastda qoladi: unga 2 jarima. 91 ochko olsangiz, unga 4 jarima.
+# Ko'zirini sug'uring
+Urish majburiy bo'lgani uchun ochkosiz karta ham hujum. 0 ochkoli karta bilan yuring: raqibda o'sha rang bo'lmasa, 0 ochko uchun ko'zirini sarflaydi.
+[6C 7C]
+? Nega o'yin boshida 6 va 7 bilan yurish yaxshi?
++ Raqib bekorga kuchli karta sarflaydi
+- Ular kuchli
+- Ular ko'p ochko beradi
+! Ura olsa, urishga majbur, stolda esa ochko yo'q.
+# Arzon uring
+Uradigan kartangiz bir nechta bo'lsa, eng arzon kuchlisini tanlang. Ko'zirni faqat boshqasi urmasa ishlating.
+# Berk tashlashda
+Ura olmasangiz, 0 ochkoli kartani bering. Tuz va o'nlikni faqat boshqa karta qolmasa tashlang.
+=== 8.1
+# Ko'rinmagan ochko aniq
+120 dan siz ko'rgan hamma ochkoni ayiring: o'ynalgan ochiq kartalar, qo'lingiz, ochiq ko'zir. Qolgani qayerda bo'lsa ham, shuncha.
+# O'z uyumingiz
+Ko'ringan ochkongiz pastki chegara. Unga berk kartalardagi eng ko'p ochkoni qo'shsangiz, yuqori chegara chiqadi.
+[? ?]
+? Ko'ringan ochkongiz 58, uyumingizda 2 ta berk karta bor. 60 dan o'tdim deysizmi?
++ Yo'q, aniq emas
+- Ha, albatta
+! Berk kartalarda 0 ochko bo'lishi mumkin. "O'tdimmi?" degan savolga pastki chegara bilan javob bering.
+# Nima tashlanadi
+Odamlar eng arzon kartani berk tashlaydi. Demak haqiqat odatda pastki chegaraga yaqin.
+# O'zingiz tashlagan
+O'zingiz berk tashlagan kartani faqat siz bilasiz. Uni ko'rinmaganlar ro'yxatidan chiqaring.
+=== 9.1
+# Koloda tugadi
+Endi yangi karta kelmaydi. Ko'rinmagan kartalar faqat raqib qo'lida yoki berk uyumda, hisob ancha aniqlashadi.
+# Ko'p karta bilan yuring
+Raqib har bir kartani alohida urishi kerak. Ikki kartani urish bittasini urishdan ancha qiyin.
+[10G 7G]
+? Tuz yoki o'nlikni raqibdan qanday saqlab o'tkazish osonroq?
++ O'sha rangdagi boshqa karta bilan birga yurib
+- Yolg'iz yurib
+- Berk tashlab
+! Ikkalasini birga urish uchun raqibga ikkita mos karta kerak.
+# Avval ko'zir
+Ko'ziringiz ko'p bo'lsa, ko'zir bilan yuring: raqib ko'ziri tugaydi, keyin tuz va o'nliklaringiz bemalol o'tadi.
+# Uch kishida
+Ikki raqib ham ura olishi mumkin. Har biri uchun alohida o'ylang: bittasi ursa ham yetarli.
+=== 10.1
+# Sherik
+Sherigingiz ro'parangizda. Ochkolar ham, jarima ham bitta hisobga yoziladi.
+# Sherik yutib tursa
+Uni urish shart emas. Berk tashlang, lekin ochkoli kartani bering: u sizlarning uyumingizga tushadi.
+[10P]
+? Sherigingiz yutib turibdi, siz oxirgisiz. Qaysi kartani tashlaysiz?
++ Ochkosi ko'pini
+- Ochkosi yo'g'ini
+- Ko'zirni
+! Hamma karta sherigingizga tushadi, ochko ham.
+# Raqib yutib tursa
+Odatdagi qoida: ura olsangiz, urasiz. Arzon uring, sherigingiz kerak bo'lsa kuchliroq uradi.
+# Hisob
+O'zingiz va sherigingiz olgan ochkoni bitta son qilib yuriting.
+=== 11.1
+# Imtihon
+Endi yordam yo'q: hisob ham, maslahat ham yopiq. Uch qism: xotira, qaror va kuchli bot bilan o'yin.
+# To'rt son
+Har olishdan keyin yangilang: mening ochkom, raqib ochkosi, ko'rinmagan tuz va o'nliklar, ko'rinmagan ko'zirlar.
+# Har yurishdan oldin
+Raqib ura oladimi? Chegaragacha qancha? Yutqazsam qancha beraman? Shu uch savolga javob bo'lsa, yuring.
+=== d.1
+# Maqsad
+Durakda ochko yo'q. Kartalaringizdan qutulsangiz, chiqib ketasiz. Oxirida kartasi bilan qolgan odam durak.
+[6P 9C VH]
+# Hujum
+36 karta, qo'lda 6 tadan. Bir xil qiymatdagi kartalar bilan yuriladi. Ro'paradagi odam har birini uradi: o'sha rangning kattasi yoki ko'zir bilan.
+[7C | 9C]
+? Ko'zir ♠. 9♣ ni qaysi biri uradi?
++ 6♠
+- T♦
+- 8♣
+! Ko'zirning oltiligi ham boshqa har qanday rangni uradi.
+# Qo'shib tashlash
+Stolda bor qiymatdagi kartani yana tashlash mumkin. Stolda 7 va 9 tursa, yana 7 yoki 9 tashlanadi, ko'pi bilan 6 ta.
+# Olish yoki bita
+Hammasini ursangiz, kartalar o'yindan chiqadi: bita. Keyingi hujum sizniki. Ura olmasangiz, hammasini olasiz va navbatingiz o'tib ketadi.
+# O'tkazish
+"O'tkazma" o'yinda sizga 7 bilan yurilsa va sizda ham 7 bo'lsa, uni yoniga qo'yib, hujumni keyingi odamga o'tkazasiz.
+[7C 7G]
+? Uch kishi, sizga 8♦ yurildi, qo'lingizda 8♣ bor. O'tkazsangiz, kim uradi?
++ Keyingi o'yinchi
+- Yurgan odam
+- Men
+! Endi ikkala sakkizlikni ham keyingi odam urishi kerak.
+=== d.4
+# Kichigidan boshlang
+Avval kichik, ko'zir bo'lmagan kartalardan qutuling. Ko'zir va tuzlarni oxiriga saqlang.
+[6C 7G | TH]
+# Juftlik kuchli
+Ikkita bir xil karta bilan yursangiz, raqib ikkalasini urishi kerak. Olib qolish ehtimoli oshadi.
+[8P 8C]
+? Qo'lingizda 6♣, 8♠, 8♣ va ko'zir D♥ bor. Koloda to'la. Nima bilan yurasiz?
++ 8♠ va 8♣ yoki 6♣
+- D♥
+- Farqi yo'q
+! Ko'zir damasi oxirida kerak bo'ladi.
+# Qachon olish kerak
+Bitta kichik karta uchun katta ko'zir sarflamang. O'yin boshida ikkita arzon kartani olish ko'pincha foydaliroq.
+# Nima tashlaysiz
+Raqib olayotgan bo'lsa, unga kichik keraksiz kartani qo'shib bering. Ko'zirni bermang.
+=== d.7
+# Koloda tugagach
+Endi karta kelmaydi. Chiqqan kartalarni eslab qolgan odam raqib qo'lini biladi.
+# Ko'zirlar
+Ko'zir 9 ta. Ayniqsa tuz, qirol va damasi chiqdimi, yodda tuting. Eng kattasi sizda bo'lsa, oxirgi himoya sizniki.
+[TH KH DH]
+# Raqib olgan kartalar
+Raqib stoldan olgan kartalarni hamma ko'rdi. Uning rangi va qiymatini eslab, ura olmaydigan rangda hujum qiling.
+? Raqib hozirgina ♦ kartani ura olmay oldi. Keyingi hujum uchun qaysi rang yaxshi?
++ Yana ♦ kattarog'i
+- Ko'zir
+- Farqi yo'q
+! U ♦ ni ura olmadi, demak bu rangda kuchsiz.
+# Oxirgi kartalar
+Qo'lingizda bitta kichik karta qolmasin. Uni oldinroq tashlab, kuchli kartalar bilan tugating.
+=== o.1
+# Maqsad
+Kartalaringizdan birinchi qutuling. Qo'lingizda qolgani jarima ochko bo'ladi. 108 dan oshgan odam yutqazadi.
+# Nima qo'yiladi
+Stoldagi karta bilan bir xil rang yoki bir xil qiymat qo'yiladi. Mos karta bo'lmasa, kolodadan bitta olasiz.
+[9C | 9G KC]
+? Stolda 9♣. Qaysi biri bo'ladi?
++ K♣
+- K♦
+- 10♥
+! K♣ rangi bilan mos tushdi.
+# Kuchli kartalar
+6: keyingi odam 1 ta oladi. 7: 2 ta oladi. Qora qirol K♠: 4 ta oladi. Uchalasida ham u yurmay qoladi. Tuz: navbati o'tib ketadi.
+[6H 7H KP TH]
+# Sakkizlik
+8 qo'ysangiz, yana o'zingiz yurasiz. Ustiga mos kartangiz bo'lgani yaxshi.
+[8G]
+# Dama
+Dama istalgan kartaga tushadi va siz rang buyurasiz.
+[DC]
+? Qo'lingizda 4 ta ♦ qoldi. Dama qo'yib qaysi rangni buyurasiz?
++ ♦
+- ♠
+- Farqi yo'q
+! O'zingizda ko'p rangni buyuring.
+=== o.4
+# Jarima hisobi
+Tuz 11, o'nlik 10, qirol 4, dama 3, valet 2, qolganlari o'z qiymati. Yakka qolgan dama 20, yakka D♠ 40.
+[TC 10H 9P]
+? Bu uch karta necha jarima?
++ 30
+- 28
+- 21
+! 11 + 10 + 9 = 30.
+# Og'irini oldin
+Mos kartalar bir nechta bo'lsa, avval tuz, o'nlik va to'qqizlikdan qutuling.
+# Damani saqlang
+Dama zaxira: mos karta qolmaganda qutqaradi. Lekin yakka o'zi qolib ketmasin.
+# Oxirgi dama
+Oxirgi kartangiz dama bo'lsa, ochkongizdan 20 ayriladi. D♠ bo'lsa 40.
+[DP]
+? Hisobingiz 65. Oxirgi karta qilib D♠ qo'ydingiz. Hisob qancha bo'ladi?
++ 25
+- 45
+- 105
+! 65 − 40 = 25.
+=== o.7
+# Raqib kartasini sanang
+Raqibda 1-2 ta karta qolsa, kuchli kartalar vaqti keldi: 6, 7, K♠ va tuz uni to'xtatadi.
+[7P KP TP]
+# Nimasi yo'q
+Raqib karta olgan bo'lsa, unda o'sha rang ham, o'sha qiymat ham yo'q edi. Shu rangni ushlab turing.
+? ♣ o'ynalganda raqib koloda oldi. Dama qo'ysangiz, qaysi rangni buyurasiz?
++ ♣
+- Unda ko'p rangni
+- Istalganini
+! Unda ♣ bo'lmaganini endi bilasiz.
+# Aynan 108
+Hisobingiz aynan 108 bo'lsa, hammasi kuyadi va 0 dan boshlaysiz. 108 dan bitta oshsa ham yutqazasiz.
+? Hisobingiz 97. Qo'lda nima qolsa, 0 ga tushasiz?
++ Yakka tuz
+- Yakka o'nlik
+- Yakka dama
+! 97 + 11 = 108.
+=== p.1
+# Maqsad
+Stoldan ko'proq va qimmatroq karta yig'ing. 21 ochkoga birinchi yetgan yutadi.
+# Boshlanishi
+52 karta. Qo'lda 4 ta, stolda 4 ta ochiq. Qo'ldagi tugasa, yana 4 tadan beriladi.
+[5P 2C 3H KG]
+# Bir xilini olish
+Qo'ldagi karta stoldagi xuddi shunday qiymatni oladi. Valet, dama va qirol faqat o'ziga o'xshaganini oladi.
+[KC | KG]
+# Yig'indi
+Raqamli karta yig'indisi o'ziga teng kartalarni ham oladi. Tuz 1 deb sanaladi.
+[5P | 2C 3H]
+? Stolda 2♣, 3♥ va 4♦. 7♠ nimani oladi?
++ 3♥ va 4♦
+- 2♣ va 3♥
+- Hech narsani
+! 3 + 4 = 7. Bir yurishda faqat bitta yig'indi olinadi.
+# Ola olmasangiz
+Hech narsa olmaydigan karta stolda qoladi va uni boshqa odam olishi mumkin. Oxirida stolda qolganlari eng keyin olgan odamga tushadi.
+# Ochkolar
+Eng ko'p karta: 2. Eng ko'p chillak: 1. 2♣: 1. 10♦: 1.
+[2C 10G]
+? 2 kishida eng ko'p karta uchun nechta karta yetadi?
++ 27
+- 26
+- 21
+! 52 ning yarmi 26. Teng bo'lsa, ochko ikkiga bo'linadi.
+=== p.4
+# Oltin kartalar
+10♦ va 2♣ ni ko'rsangiz, darrov oling. Qo'lingizda bo'lsa, stolga bekorga qo'ymang.
+[10G 2C]
+# Ko'proq karta
+Bitta karta bilan ikki-uch kartani olish bittasini olishdan yaxshi.
+? Stolda 8♥, 5♣ va 3♦. Qo'lda 8♠. Qaysini olasiz?
++ 5♣ va 3♦
+- 8♥
+- Farqi yo'q
+! Ko'proq karta, ichida chillak ham bor.
+# Chillak
+13 ta chillak bor. 7 tasini olgan odam shu ochkoni yutadi.
+[TC 7C VC]
+# Nima qo'yish kerak
+Olib bo'lmasa, qo'lingizda jufti bor kartani qo'ying: keyin o'zingiz olasiz. Chillakni oxirgi navbatda qo'ying.
+=== p.7
+# Stolga qarang
+Karta qo'yishdan oldin o'ylang: yangi yig'indi hosil bo'ladimi? Stolda 6 tursa, 4 qo'ysangiz, 10♦ ga yo'l ochasiz.
+? Stolda 7♥. Raqibda 10♦ bo'lishi mumkin. Qaysi karta xavfli?
++ 3♠
+- K♠
+- 9♠
+! 7 + 3 = 10. Raqib 10♦ bilan ikkalasini olib ketadi.
+# Chiqqanini sanang
+Bir qiymatdan 4 ta karta bor. Uchtasi ketgan bo'lsa, to'rtinchisini raqib yig'indi bilan oladi, xolos.
+# Oxirgi olish
+So'nggi tarqatishda oxirgi bo'lib olishga harakat qiling: stoldagi qolgan kartalar ham sizniki.
+# Valet, dama, qirol
+Ular yig'indiga kirmaydi. Stolga qo'yish uchun eng xavfsizi shular.
+[VP DP KP]
+=== i.1
+# Maqsad
+Kartalaringizdan birinchi qutuling. Yolg'on gapirish mumkin, faqat ushlanib qolmang.
+# Yurish
+Hamma karta teng tarqatiladi. Bir kishi 1-4 ta kartani berk qo'yib, nomini aytadi: "ikkita yettilik".
+[? ?]
+# Keyingi odam
+U yana o'sha nom bilan karta qo'shadi yoki "Ishonmayman!" deydi. Shunda oxirgi qo'yilgan kartalar ochiladi.
+? "Ikkita 7" deb 7♠ va 9♥ qo'yilgan, raqib ishonmadi. Uyumni kim oladi?
++ Yolg'on aytgan odam
+- Ishonmagan odam
+- Hech kim
+! Bittasi yolg'on bo'lsa ham yetarli.
+# Rost bo'lsa
+Kartalar rost chiqsa, uyumni ishonmagan odam oladi.
+# To'rttasi yig'ilsa
+Qo'lingizda bir qiymatning to'rttasi yig'ilsa, ular o'zi o'yindan chiqadi.
+[9P 9C 9G 9H]
+=== i.4
+# Sanang
+Har qiymatdan faqat 4 ta karta bor. Qo'lingizda 2 ta damangiz bo'lsa, raqib "uchta dama" desa, bu aniq yolg'on.
+[DP DC]
+? Sizda 3 ta sakkizlik bor. Raqib "ikkita 8" dedi. Rostmi?
++ Yolg'on
+- Rost bo'lishi mumkin
+! 3 + 2 = 5, sakkizlik esa 4 ta.
+# Rost bilan boshlang
+Navbat sizda bo'lsa, eng ko'p yig'ilgan qiymatingizni rost ayting: bir yurishda 2-3 karta ketadi.
+# Yolg'onni yashiring
+Yolg'on kartani rost kartalar yoniga qo'shing. Uyum kichik paytda yolg'on ushlansa ham, zarari oz.
+# Yolg'iz kartalar
+Yolg'on uchun qo'lingizda bitta-bittadan qolgan qiymatlarni ishlating.
+=== i.7
+# Uyum kattaligi
+Uyum katta bo'lsa, xato qimmatga tushadi. Shubhangiz kam bo'lsa, ishonib o'tib keting.
+# Oxirgi karta
+Raqib oxirgi kartasini qo'ysa, yo ishonasiz va u yutadi, yo tekshirasiz. Ozgina shubha bo'lsa ham tekshiring.
+? Raqib oxirgi kartasini qo'ydi. Sizda o'sha qiymatdan 1 ta bor. Nima qilasiz?
++ Ishonmayman deyman
+- Ishonaman
+! Ishonsangiz, aniq yutqazasiz. Tekshirsangiz, imkon bor.
+# Uyumni eslang
+Uyumni olgan odamning kartalarini bilasiz: ochilganlari aniq unda. Keyingi gaplarini shu bilan solishtiring.
+=== n.1
+# Maqsad
+Kartalarini birinchi tugatgan yutadi. Qolganlarga qo'lida qolgan har karta uchun 1 jarima yoziladi. 30 jarima yig'gan yutqazadi.
+# Boshlanishi
+Hamma karta tarqatiladi. 9♦ kimda bo'lsa, shu boshlaydi.
+[9G]
+# Qatorlar
+Har rang to'qqizlikdan boshlanadi. Undan yuqoriga 10, V, D, K, T, pastga 8, 7, 6 qo'yiladi.
+[8G 9G 10G]
+? Stolda ♦ dan 8, 9, 10 bor. Endi qaysi ♦ bo'ladi?
++ V yoki 7
+- D
+- 6
+! Faqat ikki chetiga tutash karta qo'yiladi.
+# Majburiy
+Mos karta bo'lsa, qo'yish shart. Bo'lmasa, navbat o'tadi.
+=== n.4
+# Chetdagilar
+Tuz va oltiliklaringiz bo'lsa, o'sha rangning yo'lini tezroq oching: ular eng oxirida chiqadi.
+[TP KP | 9P]
+# To'qqizlikni ushlang
+Bir rangda faqat to'qqizligingiz bo'lsa, shoshilmang: u boshqalarga yo'l ochadi.
+? Qo'lingizda 9♣ bor, boshqa ♣ yo'q. Yana boshqa mos karta ham bor. Nima qilasiz?
++ Boshqasini qo'yaman
+- 9♣ ni qo'yaman
+! 9♣ ni ushlab tursangiz, raqiblarning chillaklari qamalib turadi.
+# Uzun yo'l
+Bir rangdan ko'p kartangiz bo'lsa, o'sha qatorni oldinga suring.
+=== n.7
+# Kim o'tkazdi
+Raqib navbatini o'tkazsa, unda hozir mos keladigan kartalarning birortasi ham yo'q. Ular kimda ekanini topish osonlashadi.
+# Kalit karta
+Raqib uzoq kutayotgan rangni biling va unga tutash kartani oxirigacha ushlab turing.
+[10C]
+? Raqib faqat ♣ kutyapti. Sizda 10♣ va boshqa mos karta bor. Qaysini qo'yasiz?
++ Boshqasini
+- 10♣
+! 10♣ chiqmasa, V, D, K, T ♣ ham chiqmaydi.
+# Hisob
+Kam karta bilan yutqazish ham foyda: 2 karta qolsa, 2 jarima.

@@ -16,7 +16,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = env("BUILD_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "3.0.${env("BUILD_NUMBER") ?: "0"}"
+        versionName = "4.0.${env("BUILD_NUMBER") ?: "0"}"
         buildConfigField("String", "REPO", "\"Abdulaziz0110/BurKozelLearn\"")
     }
 

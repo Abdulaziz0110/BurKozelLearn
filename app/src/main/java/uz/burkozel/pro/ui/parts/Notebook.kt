@@ -42,16 +42,19 @@ data class Side(val name: String, val total: Int, val points: Int = 0, val penal
 
 /** Narrow piece of the notebook above the table: a goat grows for everybody who collects penalties. */
 @Composable
-fun ScoreStrip(sides: List<Side>, modifier: Modifier = Modifier) {
+fun ScoreStrip(sides: List<Side>, modifier: Modifier = Modifier, limit: Int = 12, goat: Boolean = true) {
     val l = look
     Row(modifier.clip(Corners.small).paper(l).padding(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         for (s in sides) {
-            val say = stringResource(R.string.score_say, s.name, s.total)
+            val say = stringResource(if (goat) R.string.score_say else R.string.score_other, s.name, s.total)
             Row(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = say }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                if (sides.size <= 2) GoatPicture(s.total, l.pen, Modifier.size(40.dp, 32.dp), l.line, stroke = 6.5f)
+                if (goat && sides.size <= 2) GoatPicture(s.total, l.pen, Modifier.size(40.dp, 32.dp), l.line, stroke = 6.5f)
                 Column(Modifier.weight(1f, fill = false).padding(start = 5.dp)) {
                     Text(s.name, color = l.ink, style = Words.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(s.total.toString(), color = l.pen, style = Words.pen.copy(lineHeight = 22.sp), maxLines = 1)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(s.total.toString().replace('-', '−'), color = l.pen, style = Words.pen.copy(lineHeight = 22.sp), maxLines = 1)
+                        if (!goat && sides.size <= 3) Text(" / $limit", color = l.inkSoft, style = Words.tiny, maxLines = 1)
+                    }
                 }
             }
         }

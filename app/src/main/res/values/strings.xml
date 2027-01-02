@@ -22,8 +22,8 @@
     <string name="percent_value">%1$d%%</string>
     <string name="range_percent">%1$d–%2$d%%</string>
     <string name="move_lead">%1$s bilan yurish</string>
-    <string name="move_up">%1$s bilan bosish</string>
-    <string name="move_down">%1$s ni yopiq tashlash</string>
+    <string name="move_up">%1$s bilan urish</string>
+    <string name="move_down">%1$s ni berk tashlash</string>
     <string name="move_swap">Ochiq T ni 6 ga almashtirish</string>
     <string name="move_bura">Bura e\'lon qilish</string>
     <string name="move_line_best">%1$s — eng yaxshi</string>
@@ -31,43 +31,19 @@
     <string name="log_swap">%1$s ochiq ko\'zir T ni 6 ga almashtirdi.</string>
     <string name="log_bura">%1$s Bura e\'lon qildi.</string>
     <string name="log_hidden">%1$s yashirin kartani oldi. Endi ko\'zir: %2$s</string>
-    <string name="face_down">yopiq</string>
+    <string name="face_down">berk</string>
     <string name="trick_taken_by">%1$s oldi</string>
     <string name="tracker_title">Ko\'rinmagan kartalar</string>
     <string name="tracker_hidden_points">Ularda ochko</string>
     <string name="tracker_trump_stay">Ko\'zir o\'zgarmaydi</string>
     <string name="score_title">Ochkolar</string>
-    <string name="pro_reached">Pro darajasi: hamma qadam topshirildi!</string>
     <string name="daily_title">Kunlik mashq</string>
     <string name="free_title">Bot bilan o\'yin</string>
     <string name="rules_title">Qoidalar</string>
     <string name="settings_title">Sozlamalar</string>
     <string name="lesson_done">O\'qidim</string>
-    <string name="lvl1_title">Kartalar va ochkolar</string>
-    <string name="lvl1_sub">Ochko qiymatlari va kim kimni bosadi</string>
-    <string name="lvl2_title">Birinchi o\'yin</string>
-    <string name="lvl2_sub">To\'liq yordam bilan o\'ynab ko\'ring</string>
-    <string name="lvl3_title">Ochko sanash</string>
-    <string name="lvl3_sub">O\'zingiz va raqib ochkosini yodda tutish</string>
-    <string name="lvl4_title">T va 10 nazorati</string>
-    <string name="lvl4_sub">120 ochkoning 84 tasi shu 8 kartada</string>
-    <string name="lvl5_title">Ko\'zir sanash va almashishi</string>
-    <string name="lvl5_sub">9 ko\'zir, yashirin karta va kim uni oladi</string>
-    <string name="lvl6_title">Ehtimollar</string>
-    <string name="lvl6_sub">Raqib bosa oladimi: tez va aniq hisob</string>
-    <string name="lvl7_title">Chegaralar va qaror</string>
-    <string name="lvl7_sub">30 va 60 chegarasi, eng yaxshi yurish</string>
-    <string name="lvl8_title">Ko\'milgan kartalar</string>
-    <string name="lvl8_sub">Yopiq kartalarni ko\'rmasdan maksimal xulosa</string>
-    <string name="lvl9_title">Oxirgi qism</string>
-    <string name="lvl9_sub">Koloda tugagach aniq hisob, ko\'p kartali yurish</string>
-    <string name="lvl10_title">Sheriklik</string>
-    <string name="lvl10_sub">2 ga 2 o\'yin: sherik bilan ochko yig\'ish</string>
-    <string name="lvl11_title">Pro imtihon</string>
-    <string name="lvl11_sub">Yordamsiz, kuchli botga qarshi, hammasi miyada</string>
-    <string name="step_lesson">Dars</string>
     <string name="step_points_drill">Mashq: ochko qiymatlari</string>
-    <string name="step_beats_drill">Mashq: bosish qoidalari</string>
+    <string name="step_beats_drill">Mashq: kim kimni uradi</string>
     <string name="step_game_helped">O\'yin: to\'liq yordam bilan</string>
     <string name="step_memory_drill">Xotira mashqi</string>
     <string name="step_game_counting">O\'yin: ochkoni o\'zingiz sanaysiz</string>
@@ -90,24 +66,24 @@
     <string name="flash_next">Keyingisi</string>
     <string name="drill_failed">Topshirish uchun %1$d ta to\'g\'ri javob kerak</string>
     <string name="q_points_of_set">Bu kartalarda jami nechta ochko bor?</string>
-    <string name="q_beats">Ko\'zir: %1$s. Javob kartalari yurilgan kartalarning har birini bosa oladimi?</string>
+    <string name="q_beats">Ko\'zir: %1$s. Javob kartalari yurilgan kartalarning har birini ura oladimi?</string>
     <string name="q_my_points">Siz (tomoningiz) olgan kartalardan ko\'rgan ochkolaringiz qancha?</string>
     <string name="q_opp_points">%1$s olgan kartalardan siz ko\'rgan ochkolar qancha?</string>
     <string name="q_unseen_high">Qaysi T va 10 lar hali ko\'rinmagan? Qo\'lingizdagilar va ochiq ko\'zir karta ko\'ringan hisoblanadi.</string>
     <string name="q_trumps_unseen">Ko\'zir (%1$s) kartalaridan nechtasi hali ko\'rinmagan?</string>
-    <string name="q_hidden_points">Siz ko\'rmagan barcha kartalarda (raqib qo\'li, koloda, yopiq tashlanganlar) jami nechta ochko bor?</string>
-    <string name="q_max_buried">Siz olgan %1$d ta yopiq kartada ko\'pi bilan nechta ochko bo\'lishi mumkin?</string>
+    <string name="q_hidden_points">Siz ko\'rmagan barcha kartalarda (raqib qo\'li, koloda, berk tashlanganlar) jami nechta ochko bor?</string>
+    <string name="q_max_buried">Siz olgan %1$d ta berk kartada ko\'pi bilan nechta ochko bo\'lishi mumkin?</string>
     <string name="q_need_points">Keyingi jarima chegarasidan o\'tish uchun yana nechta ochko kerak (ko\'ringan ochkolaringiz bo\'yicha)?</string>
     <string name="q_trump_stay">Oxirgi yashirin karta ham %1$s bo\'lib, ko\'zir o\'zgarmasligi ehtimoli qancha?</string>
     <string name="q_opp_trump_prob">%1$s qo\'lida kamida bitta ko\'zir bo\'lish ehtimoli qancha?</string>
-    <string name="q_lead_beat_prob">%1$s bilan yursangiz, %2$s uni bosa olishi ehtimoli qancha?</string>
+    <string name="q_lead_beat_prob">%1$s bilan yursangiz, %2$s uni ura olishi ehtimoli qancha?</string>
     <string name="q_best_move">Bu holatda eng yaxshi yurish qaysi?</string>
     <string name="q_hidden_receiver">Keyingi yurishda hamma 1 tadan karta tashlasa va %1$s yutsa, oxirgi yashirin kartani kim oladi?</string>
     <string name="expl_points_of_set">T=11, 10=10, K=4, D=3, V=2, 9-8-7-6=0. Jami: %1$d.</string>
     <string name="expl_beats_yes">Har bir yurilgan karta uchun alohida karta bor: o\'sha rangning kattasi yoki ko\'zir.</string>
-    <string name="expl_beats_no">Kamida bitta yurilgan kartani bosadigan alohida karta yo\'q: kerak bo\'lgani o\'sha rangning kattasi yoki ko\'zir.</string>
+    <string name="expl_beats_no">Kamida bitta yurilgan kartani uradigan alohida karta yo\'q: kerak bo\'lgani o\'sha rangning kattasi yoki ko\'zir.</string>
     <string name="expl_points_plain">Faqat ochiq olingan kartalarni qo\'shing: %1$d ochko.</string>
-    <string name="expl_points_buried">Ko\'ringan ochko: %1$d. Bundan tashqari %2$d ta yopiq karta bor: ular noma\'lum, xavfsizlik uchun pastki chegara sifatida hisoblamang.</string>
+    <string name="expl_points_buried">Ko\'ringan ochko: %1$d. Bundan tashqari %2$d ta berk karta bor: ular noma\'lum, xavfsizlik uchun pastki chegara sifatida hisoblamang.</string>
     <string name="expl_unseen_high">Bu kartalarda hali %1$d ochko yotibdi. Har bir T va 10 chiqishi bilan uni xayolingizdagi jadvaldan o\'chiring.</string>
     <string name="expl_trumps_unseen">9 ko\'zirdan: ochiq o\'ynalgan %1$d, qo\'lingizda %2$d, ochiq ko\'zir karta %3$d, boshqa ma\'lum joyda %4$d. Qolgan %5$d tasi ko\'rinmagan.</string>
     <string name="expl_hidden_points">120 − siz ko\'rgan ochkolar (%1$d) = %2$d. Qo\'lingiz va ochiq ko\'zir ham ko\'ringan hisoblanadi.</string>
@@ -121,8 +97,8 @@
     <string name="status_thinking">%1$s o\'ylayapti</string>
     <string name="status_lead">Siz yurasiz: bir rangdan tanlang</string>
     <string name="action_lead">Yurish</string>
-    <string name="action_beat">Bosish</string>
-    <string name="action_down">Yopiq tashlash</string>
+    <string name="action_beat">Urish</string>
+    <string name="action_down">Berk tashlash</string>
     <string name="action_swap">Tuzni olish</string>
     <string name="action_bura">BURA!</string>
     <string name="action_hint">Maslahat</string>
@@ -131,7 +107,7 @@
     <string name="fb_ok">Yomon emas, farqi %1$s</string>
     <string name="fb_mistake">Xato, farqi %1$s</string>
     <string name="fb_better">Yaxshiroq: %1$s</string>
-    <string name="hint_beat">Bosilish ehtimoli %1$d%%</string>
+    <string name="hint_beat">Urilish ehtimoli %1$d%%</string>
     <string name="hint_table">Stolda %1$d ochko</string>
     <string name="session_decisions">Qarorlar: %1$d, xatolar: %2$d, o\'rtacha yo\'qotish: %3$s</string>
     <string name="session_quiz">Savollar: %1$d / %2$d to\'g\'ri</string>
@@ -148,17 +124,17 @@
     <string name="no_games">Hali o\'yin yo\'q. \"O\'yin\" bo\'limida \"O\'ynash\"ni bosing.</string>
     <string name="game_line">%1$d xato</string>
     <string name="skill_points_of_set">Ochko qiymati</string>
-    <string name="skill_beats">Bosish qoidasi</string>
+    <string name="skill_beats">Kim kimni uradi</string>
     <string name="skill_my_points">O\'z ochkoni sanash</string>
     <string name="skill_opp_points">Raqib ochkosini sanash</string>
     <string name="skill_unseen_high">T va 10 nazorati</string>
     <string name="skill_trumps_unseen">Ko\'zir sanash</string>
     <string name="skill_hidden_points">Ko\'rinmagan ochko</string>
-    <string name="skill_max_buried">Yopiq kartalar chegarasi</string>
+    <string name="skill_max_buried">Berk kartalar chegarasi</string>
     <string name="skill_need_points">Chegaragacha masofa</string>
     <string name="skill_trump_stay">Ko\'zir almashish ehtimoli</string>
     <string name="skill_opp_trump_prob">Raqibda ko\'zir ehtimoli</string>
-    <string name="skill_lead_beat_prob">Bosilish ehtimoli</string>
+    <string name="skill_lead_beat_prob">Urilish ehtimoli</string>
     <string name="skill_best_move">Eng yaxshi yurish</string>
     <string name="skill_hidden_receiver">Yashirin karta kimga</string>
     <string name="bot_easy">Oson</string>
@@ -168,22 +144,9 @@
     <string name="set_tracker">Ko\'rinmagan kartalar</string>
     <string name="set_hints">Maslahat tugmasi</string>
     <string name="set_feedback">Har yurishga baho</string>
-    <string name="set_buried">Yutgan yopiq kartalarni ko\'radi</string>
+    <string name="set_buried">Yutgan berk kartalarni ko\'radi</string>
     <string name="set_quiz">O\'yin ichida savol</string>
-    <string name="rules_text">Koloda 36 karta: 6, 7, 8, 9, V (valet), D (dama), K (qirol), 10, T (tuz).\nOchkolar: T = 11, 10 = 10, K = 4, D = 3, V = 2, 9–6 = 0. Jami 120 ochko.\n\nTarqatish: 2 yoki 3 kishida 5 tadan, 4 kishida 4 tadan karta. Qolgani yopiq koloda.\nKoloda oxiridan ikkinchi karta ochiq qo\'yiladi: uning rangi ko\'zir. Eng oxirgi karta yopiq (yashirin).\nKim oxirgi yashirin kartani olsa, uni hammaga ko\'rsatadi va ko\'zir o\'yin oxirigacha shu kartaning rangiga o\'zgaradi.\nOchiq ko\'zir karta T bo\'lsa, o\'sha rangning 6 siga ega o\'yinchi yurish navbatida uni almashtirib olishi mumkin.\n\nYurish: navbatdagi o\'yinchi bir rangdan 1–4 ta karta tashlaydi (eng kam kartasi bor o\'yinchidan ko\'p emas).\nQolganlar xuddi shuncha karta bilan javob beradi. Har bir kartani alohida bosish kerak: shu rangning kattasi yoki ko\'zir bilan.\nBosa olmasa yoki xohlamasa, kartalarni yopiq tashlaydi: ularni hech kim ko\'rmaydi.\nEng kuchli javob bergan o\'yinchi stoldagi barcha kartalarni oladi va keyingi yurishni qiladi.\nKartalar yutgandan boshlab navbat bilan bittadan olinadi, hamma qo\'li to\'lguncha.\n\nBURA: qo\'lida 4 ta ko\'zir bo\'lgan o\'yinchi o\'z yurish navbatida Bura e\'lon qiladi va raundni yutadi: qolgan barcha kartalar unga o\'tadi.\n\nRaund oxirida: 0 ochko — 6 jarima, 30 dan kam — 4, 60 dan kam — 2, 60 va undan ko\'p — jarima yo\'q.\n12 jarima to\'plagan o\'yinchi KOZEL bo\'ladi. 4 kishi yakka yoki 2 ga 2 sheriklikda o\'ynashi mumkin.</string>
     <string name="secrets_title">Pro sirlari</string>
-    <string name="secrets_text">1. 120 ochkoning 84 tasi 8 ta kartada: 4 ta T va 4 ta 10. O\'yin aslida shu kartalar uchun.\n2. Ko\'proq olish emas, chegaradan o\'tish muhim: 0, 30, 60. 2 kishida 61 ochko raqibga 2 jarima beradi, 91 ochko — 4.\n3. Ko\'zir taxminan 77 foiz ehtimol bilan almashadi (boshida 35 noma\'lum kartadan faqat 8 tasi eski ko\'zir rangida). Eski ko\'zirni koloda tugaguncha ishlating.\n4. 2 kishida kolodani tugatgan yurishni YUTQAZGAN yashirin kartani oladi va u albatta yangi ko\'zir bo\'ladi.\n5. Raqib bosa olishi: kerakli kartalar t, ko\'rinmaganlar U, raqib qo\'lida h: tez hisob h×t/U. 1 dan katta bo\'lsa — ehtimol yuqori.\n6. 0 ochkoli karta bilan yurish xavfsiz: raqib uni ko\'zir bilan bossa, 0 ochko uchun ko\'zir sarflaydi.\n7. Bir nechta karta bilan yurish raqibni har birini bosishga majbur qiladi — bosish ehtimoli keskin tushadi.\n8. Ko\'zir bilan faqat stolda 10+ ochko bo\'lsa yoki oxirida bosing. Yopiq tashlashda T va 10 ni hech qachon bermang.\n9. Ko\'rinmagan ochko = 120 − ko\'rganlaringiz. Bu son yopiq kartalarni ko\'rmasangiz ham doim aniq.\n10. Raqib stolda 10+ ochko bo\'lsa ham bosmay yopiq tashlasa, unda bosadigan karta (ayniqsa ko\'zir) yo\'qligi ehtimoli yuqori.</string>
-    <string name="lesson_cards">KARTALAR VA OCHKOLAR\n\nBurkozelda 36 karta bor. Har bir rangda 9 ta: 6, 7, 8, 9, V, D, K, 10, T.\n\nOchkolar:\nT (tuz) = 11\n10 = 10\nK = 4\nD = 3\nV = 2\n9, 8, 7, 6 = 0\n\nJami 120 ochko. Eng muhim fakt: 4 ta T va 4 ta 10 = 84 ochko, ya\'ni hammasining 70 foizi. K, D, V hammasi birga atigi 36 ochko.\n\nTez qo\'shish usuli: T+10 = 21, K+D+V = 9. Bir rangning hamma ochkosi 30. Ko\'p kartani qo\'shganda avval T va 10 larni, keyin mayda kartalarni qo\'shing.\n\nKim kimni bosadi:\n• Bir xil rangda kattasi kichigini bosadi (tartib: 6 &lt; 7 &lt; 8 &lt; 9 &lt; V &lt; D &lt; K &lt; 10 &lt; T).\n• Ko\'zir har qanday boshqa rangni bosadi.\n• Boshqa rangdagi oddiy karta hech qachon bosmaydi.\n\nBir necha karta bilan yurilsa, HAR BIR kartaga alohida bosuvchi karta kerak. Masalan, 7 va T pika yurilgan, ko\'zir chervi: 8 pika 7 ni bosadi, 6 chervi T ni bosadi — demak bosa olasiz. 8 pika va 6 chillak bilan esa bosa olmaysiz.\n\nKeyingi mashqlarda bu qoidalarni avtomatik darajaga yetkazamiz: ochkoni ko\'rib turib bir soniyada ayting.</string>
-    <string name="lesson_flow">O\'YIN QANDAY KECHADI\n\n1. Tarqatish: 2–3 kishida 5 tadan, 4 kishida 4 tadan. Kolodaning oxiridan ikkinchi kartasi ochiq: u ko\'zir rangini bildiradi. Eng oxirgi karta yashirin.\n2. Yurish: bir rangdan 1–4 ta karta tashlaysiz (eng kam kartasi bor o\'yinchidan ko\'p emas).\n3. Javob: boshqalar xuddi shuncha karta beradi. Bosa olsa ochiq bosadi, bo\'lmasa yopiq tashlaydi.\n4. Eng kuchli javob bergan hamma kartani oladi va yangi yurishni boshlaydi.\n5. Koloda: yutgan birinchi bo\'lib, keyin navbat bilan hamma bittadan karta olib qo\'lini to\'ldiradi.\n6. Yashirin karta: kim oxirgi yashirin kartani olsa, ko\'zir uning rangiga o\'zgaradi.\n7. Ochiq ko\'zir karta T bo\'lsa, o\'sha rangning 6 si bilan almashtirib olish mumkin — har doim foydali.\n8. BURA: qo\'lingizda 4 ta ko\'zir bo\'lsa va yurish navbati sizda bo\'lsa — raund sizniki.\n9. Raund oxirida ochko sanaladi: 0 — 6 jarima, 30 dan kam — 4, 60 dan kam — 2. 12 jarima — kozel.\n\nBu o\'yinda to\'liq yordam bor:\n• Ochkolar va ko\'rinmagan kartalar paneli ochiq.\n• Maslahat tugmasi eng yaxshi yurishni ko\'rsatadi va nima uchunligini aytadi.\n• Har yurishdan keyin murabbiy baho beradi: eng yaxshidan qancha yomon bo\'lganini.\n\nMaqsad: qoidalarni qo\'lda his qilish. Maslahatni ko\'p ishlating, har bir bahoni o\'qing.</string>
-    <string name="lesson_counting">OCHKO SANASH: HAMMASI MIYADA\n\nPro o\'yinchi har lahzada ikki sonni biladi: o\'z ochkosi va raqib ochkosi.\n\nUsul:\n1. Har yurish tugaganda faqat bitta qo\'shish qiling: kim oldi va ochiq kartalarda nechta ochko.\n2. Sonni ichingizda takrorlang: masalan, menda 23, raqibda 31.\n3. Katta kartalarni birinchi qo\'shing: T va 10 — taxminan 10 dan. Keyin K, D, V.\n4. Yopiq tashlangan kartalarni hisobga qo\'shmang — ularni ko\'rmaysiz. Faqat nechta ekanini eslab qoling.\n\nTekshirish usuli (2 kishida): menda + raqibda + ko\'rinmagan = 120. Ko\'rinmagan ochkoni alohida bilib olsangiz, xatoni o\'zingiz topasiz.\n\nNima uchun kerak? Chunki jarima chegaralarda o\'zgaradi: 0, 30, 60. 28 ochkoli o\'yinchi uchun bitta K juda qimmat, 45 ochkolik uchun esa deyarli foydasiz.\n\nBu bosqichda ochko paneli yopiq. O\'yin davomida murabbiy kutilmaganda so\'raydi: sizda nechta, raqibda nechta, chegaragacha nechta qoldi. 75 foiz to\'g\'ri javob — o\'tish sharti.</string>
-    <string name="lesson_high">T VA 10 NAZORATI\n\n8 ta karta (4 ta T va 4 ta 10) 84 ochkoni ushlab turadi. Ularning har birini kuzatish — pro o\'yinning asosi.\n\nXayoliy jadval usuli:\nKo\'z oldingizga 4 qator (pika, chillak, g\'isht, chervi) va 2 ustun (T, 10) keltiring — 8 katak.\n• O\'yin boshida o\'z qo\'lingizdagi va ochiq ko\'zir kartadagi T/10 larni belgilang.\n• Har bir ochiq chiqqan T yoki 10 ni darhol o\'chiring.\n• Yopiq tashlangan kartalarni bilmaysiz — ular jadvalda qoladi.\n\nUndan foydalanish:\n• Biror rangning T si chiqib ketgan bo\'lsa, shu rangning 10 i endi eng katta karta. Raqibda ko\'zir qolmagan bo\'lsa, u bilan xavfsiz yuring.\n• T si hali chiqmagan rangning 10 i bilan yurish xavfli — 10 ochkoni berib qo\'yishingiz mumkin.\n• Hali ko\'rinmagan T/10 lar soni oxirgi yurishlarda qancha ochko o\'ynalishini ko\'rsatadi.\n\nMashqda yurishlar birin-ketin ko\'rsatiladi, keyin yashiriladi: qaysi T va 10 lar hali chiqmaganini belgilaysiz.</string>
-    <string name="lesson_trump">KO\'ZIR SANASH VA KO\'ZIR ALMASHISHI\n\nKo\'zir 9 ta. Ko\'rinmagan ko\'zirlar = 9 − ochiq o\'ynalganlar − qo\'lingizdagilar − ochiq ko\'zir karta.\n\nEng katta sir — ko\'zir almashadi:\nOxirgi yashirin karta ochilganda ko\'zir uning rangiga o\'tadi. Boshida 35 ta noma\'lum kartaning faqat 8 tasi eski ko\'zir rangida, demak ko\'zir saqlanib qolish ehtimoli 8/35 ≈ 23 foiz. 77 foiz holatda eski ko\'zir oddiy kartaga aylanadi!\n\nO\'yin davomida aniqroq: ehtimol = ko\'rinmagan ko\'zir rangidagi kartalar / barcha ko\'rinmagan kartalar.\n\nXulosalar:\n• Eski ko\'zirlarni koloda tugaguncha ishlating — keyin ular qadrsizlanishi mumkin.\n• Qaysi rangdan eng ko\'p karta ko\'rinmagan bo\'lsa, yangi ko\'zir o\'sha rang bo\'lishi ehtimoli eng katta.\n• Yashirin karta HAR DOIM yangi ko\'zir. Uni olgan o\'yinchi kafolatlangan ko\'zirga ega.\n\nYashirin kartani kim oladi?\nKartani yutgan birinchi, keyin navbat bilan hamma bittadan oladi. 2 kishida kolodada doim juft son qoladi, shuning uchun kolodani tugatgan yurishni YUTQAZGAN yashirin kartani oladi. 3–4 kishida qolgan kartalarni sanab chiqing: kim oxirgisini oladi.\n\nTaktika: kolodani tugatadigan yurishni arzon kartada ataylab yutqazish ko\'pincha foydali.</string>
-    <string name="lesson_prob">EHTIMOLLAR: RAQIB BOSA OLADIMI?\n\nUchta son kerak:\nU — siz ko\'rmagan kartalar soni (raqiblar qo\'li, koloda, yopiq tashlanganlar).\nt — ulardan sizga \"xavfli\" bo\'lganlari (masalan, kartangizni bosadiganlari: shu rangning kattalari + ko\'zirlar).\nh — raqib qo\'lidagi noma\'lum kartalar soni.\n\nTez hisob (miyada): h × t / U = raqibdagi xavfli kartalarning o\'rtacha soni.\n• 0,5 atrofida → taxminan 40 foiz\n• 1 atrofida → taxminan 65 foiz\n• 1,5 atrofida → taxminan 80 foiz\n• 2 va undan ko\'p → 90 foizdan yuqori\n\nAniq formula: kamida bitta bo\'lish ehtimoli = 1 − C(U−t, h) / C(U, h).\nMiyada: \"birorta ham yo\'q\" ehtimoli = (U−t)/U × (U−t−1)/(U−1) × ... (h marta). Keyin 1 dan ayiring.\n\nMisol: kartangizni 9 ta karta bosadi, ko\'rinmaganlar 25 ta, raqibda 5 ta karta. Tez hisob: 5×9/25 = 1,8 → 85–90 foiz. Aniq: 1 − (16×15×14×13×12)/(25×24×23×22×21) ≈ 92 foiz.\n\nKo\'milgan kartalardan xulosa:\nRaqib stolda 10+ ochko turgan bo\'lsa ham bosmasdan yopiq tashladi — demak unda bosadigan karta yo\'q bo\'lishi ehtimoli juda yuqori. Ayniqsa oddiy karta bilan bosish mumkin bo\'lsa, u albatta bosgan bo\'lardi. Bu ma\'lumotni ham hisobga oling: murabbiy va kuchli botlar shunday qiladi.\n\nMashqning birinchi qismida hisob paneli ochiq — U, t ni o\'zingiz sanaysiz. Ikkinchi qismida hammasi xotiradan.</string>
-    <string name="lesson_decisions">CHEGARALAR VA QAROR QABUL QILISH\n\nJarima: 0 ochko — 6, 1–29 — 4, 30–59 — 2, 60+ — 0.\n2 kishida: 61 ochko raqibni 60 dan pastga tushiradi (2 jarima), 91 ochko — 30 dan pastga (4 jarima).\n45 dan 55 ga chiqish foydasiz, 58 dan 61 ga chiqish esa juda qimmat.\n\nHar yurishdan oldin 5 savol:\n1. Mening va raqibning ochkosi chegaraga qanchalik yaqin?\n2. Qaysi T va 10 lar hali chiqmagan?\n3. Raqibda ko\'zir bo\'lish ehtimoli qancha?\n4. Kolodada nechta karta qoldi, yashirin kartani kim oladi?\n5. Yutqazsam qancha beraman, yutsam qancha olaman?\n\nAsosiy qoidalar:\n• Boshida 0 ochkoli kartalar bilan yuring — raqib ko\'zirini sarflasin.\n• Ko\'zirsiz bosa olsangiz, deyarli doim bosing.\n• Ko\'zir bilan faqat stolda 10+ ochko bo\'lsa yoki oxirgi qismda bosing.\n• Yopiq tashlaganda faqat 0 ochkoli kartalarni bering.\n• T va 10 larni bir rangdagi juftlik bilan yurish uchun saqlang.\n\nMurabbiy bahosi birligi: 10 = bitta jarima ochkosi, 1 = taxminan 4 ochko farqi. 1,5 dan kam yo\'qotish — to\'g\'ri yurish hisoblanadi.</string>
-    <string name="lesson_buried">KO\'MILGAN (YOPIQ) KARTALAR: KO\'RMASDAN MAKSIMAL XULOSA\n\nYopiq tashlangan kartalarni hech kim ko\'rmaydi. Ba\'zan ko\'rmay ham qolasiz. Pro o\'yinchi baribir eng ko\'p ma\'lumotni oladi:\n\n1. Ko\'rinmagan ochko har doim aniq: 120 − siz ko\'rgan barcha ochkolar (o\'ynalgan ochiq kartalar, qo\'lingiz, ochiq ko\'zir). Yopiq kartalar qayerda bo\'lsa ham shu songa kiradi.\n\n2. O\'z uyumingiz: ko\'ringan ochko + N ta yopiq karta.\n• Pastki chegara: faqat ko\'ringan ochko (yopiqlarda 0 bo\'lishi mumkin).\n• Yuqori chegara: ko\'rinmagan kartalardan eng qimmat N tasining yig\'indisi.\n• Odatda o\'yinchilar eng arzon kartani ko\'madi, shuning uchun haqiqat pastki chegaraga yaqin.\n\n3. Xavfsizlik qoidasi: \"chegaradan o\'tdimmi?\" degan savolga pastki chegara bilan javob bering. \"Raqib o\'tishi mumkinmi?\" degan savolga yuqori chegara bilan.\n\n4. 2 kishida raqib ochkosi = 120 − sizning haqiqiy ochkoingiz. Demak raqib ko\'pi bilan 120 − ko\'ringan ochkoingiz oladi.\n\n5. Ko\'mish ham ma\'lumot: stolda 10+ ochko bo\'lganda raqib bosmasdan ko\'mdi — unda ko\'zir yoki kattaroq karta yo\'q bo\'lishi ehtimoli yuqori.\n\n6. O\'zingiz ko\'mgan kartalarni eslab qoling: ular ko\'rinmaganlar ro\'yxatidan chiqadi.</string>
-    <string name="lesson_endgame">OXIRGI QISM VA KO\'P KARTALI YURISH\n\nKoloda tugagach yangi karta kelmaydi. Ko\'rinmagan kartalar faqat raqiblar qo\'lida yoki yopiq uyumlarda. Raqib qo\'lida nechta karta borligini aniq bilasiz — bu hisobni ancha aniqlashtiradi.\n\nKo\'p kartali yurish:\n• Raqib HAR BIR kartani alohida bosishi kerak. Bitta kartani bosish 60 foiz bo\'lsa, ikkitasini bosish ko\'pincha 25–35 foizga tushadi.\n• T va 10 ni bir rangdagi kichik karta bilan juft qilib yuring — ikkalasini ham olib qolish ehtimoli oshadi.\n• Raqibda bir rang tugaganini bilsangiz (u o\'sha rangga ko\'zir bilan javob bergan), shu rangdan juftlik bilan yurib uning ko\'zirlarini tugating.\n\nOxirgi qism tartibi:\n1. Kimda nechta ko\'zir qolganini hisoblang.\n2. Ko\'zirlaringiz ko\'p bo\'lsa, avval ko\'zir bilan yurib raqib ko\'zirlarini chiqaring, keyin T va 10 larni oling.\n3. Ko\'zirlaringiz kam bo\'lsa, katta kartalarni raqib ko\'zirsiz qolgan rangda yuring.\n4. Oxirgi kartalarda ochko chegarasiga qarab qaror qiling: 60 ga yetish uchun qancha kerak?\n\n3 kishida: ikki raqibning qo\'llari bor, ehtimollar har biri uchun alohida. Kimdir bosa olish ehtimoli = 1 − (birinchisi bosa olmaydi) × (ikkinchisi bosa olmaydi) taxminan.</string>
-    <string name="lesson_teams">SHERIKLIK (2 GA 2)\n\nSherigingiz qarshingizda o\'tiradi. Ochkolar ikkalangizniki birga sanaladi, jarima ham birga.\n\nQoidalar:\n• Sherigingiz yutayotgan bo\'lsa, uni bosmang. Yopiq tashlang — lekin ochkoli kartani bering (yopiq kartalar ham uning uyumiga tushadi va ochko sifatida sanaladi).\n• Raqib yutayotgan bo\'lsa, oddiy yakka o\'yindagidek qaror qiling.\n• Sherigingiz sizdan keyin javob beradigan bo\'lsa, unga imkon qoldiring: siz arzon bosing, u kerak bo\'lsa kuchliroq bosadi.\n• Hisob: o\'zingiz va sherik olgan ochkolarni bitta son qilib yuriting.\n\n4 kishida har kimda 4 tadan karta, shuning uchun yurishlar kalta va hisob tezroq o\'zgaradi. Ko\'rinmagan kartalar ikki raqib orasida taqsimlangan: har biri uchun h kichikroq.</string>
-    <string name="lesson_pro">PRO IMTIHON\n\nBu bosqichda hech qanday yordam yo\'q: ochko paneli, ko\'rinmagan kartalar, maslahat va baho yopiq. Hammasi miyangizda.\n\nImtihon tarkibi:\n1. Xotira va ehtimol: 6–10 yurish tez ko\'rsatiladi, keyin har xil savol. 10 tadan 9 tasi to\'g\'ri bo\'lishi kerak.\n2. Qarorlar: yurishlarni eslab qolib, eng yaxshi yurishni tanlaysiz. 10 tadan 8 tasi.\n3. Kuchli botga qarshi 3 raund: savollarga 85 foiz to\'g\'ri javob, qarorlarda o\'rtacha yo\'qotish 1,2 dan kam va jarimangiz raqibnikidan ko\'p emas.\n\nPro odati — har yurishdan keyin 4 sonni yangilang:\n• mening ochkoim,\n• raqib ochkosi,\n• ko\'rinmagan T va 10 lar,\n• ko\'rinmagan ko\'zirlar.\nHar qaror oldidan: raqib bosa olish ehtimoli (h×t/U) va chegaragacha masofa.\n\nImtihondan keyin ham Kunlik mashqni davom ettiring: u eng zaif ko\'nikmalaringizni topib beradi.</string>
     <string name="brand">Burkozel</string>
     <string name="single_bot">Bot</string>
     <string name="friend">Do\'st</string>
@@ -248,7 +211,7 @@
     <string name="end_bura">BURA: %1$s</string>
     <string name="end_details">Qarorlarim</string>
     <string name="end_home">Bosh sahifa</string>
-    <string name="score_buried">%1$d + %2$d ta yopiq</string>
+    <string name="score_buried">%1$d + %2$d ta berk</string>
     <string name="tracker_opp">%1$sda ko\'zir · T · 10</string>
     <string name="tracker_opp_values">%1$s · %2$s · %3$s</string>
     <string name="answer_none">Hammasi chiqib bo\'lgan</string>
@@ -265,7 +228,7 @@
     <string name="wait_text">Kodni yuboring. Do\'stingiz \"Kod yozish\"ni bosib kiritadi.</string>
     <string name="wait_friend">Do\'st kutilmoqda</string>
     <string name="share">Yuborish</string>
-    <string name="share_text">Burkozel o\'ynaymiz! Kod: %1$s\nIlovada \"Kod yozish\"ni bosing.</string>
+    <string name="share_text">%2$s o\'ynaymiz! Kod: %1$s\nIlovada \"Kod yozish\"ni bosing.</string>
     <string name="no_app">Do\'stingizda ilova yo\'qmi?</string>
     <string name="send_app">Ilovani yuborish</string>
     <string name="send_app_failed">Yuborib bo\'lmadi. Telefonda bo\'sh joy borligini tekshiring.</string>
@@ -351,6 +314,179 @@
     <string name="continue_game">Davom ettirish</string>
     <string name="new_game">Yangi o\'yin</string>
     <string name="undo">Qaytarish</string>
+    <string name="rules_text">Koloda 36 karta: 6, 7, 8, 9, V (valet), D (dama), K (qirol), 10, T (tuz).\nOchkolar: T = 11, 10 = 10, K = 4, D = 3, V = 2, qolganlari 0. Jami 120 ochko.\n\nTarqatish: 2 yoki 3 kishida 5 tadan, 4 kishida 4 tadan karta. Qolgani koloda.\nKoloda oxiridan ikkinchi karta ochiq qo\'yiladi: uning rangi ko\'zir. Eng oxirgi karta yashirin. Uni olgan odam hammaga ko\'rsatadi va ko\'zir shu kartaning rangiga o\'zgaradi.\nOchiq ko\'zir karta T bo\'lsa, o\'sha rangning 6 si bor odam yurish navbatida uni almashtirib olishi mumkin.\n\nYurish: navbatdagi o\'yinchi bir rangdan 1-4 ta karta tashlaydi. Qolganlar xuddi shuncha karta bilan javob beradi.\nUrish: har bir kartani alohida urish kerak, shu rangning kattasi yoki ko\'zir bilan.\nMajburiy: ura oladigan odam urishi shart. Kartani berk tashlash faqat uradigan karta bo\'lmaganda mumkin.\n2 ga 2 o\'yinda sherigi yutib turgan odam xohlasa uradi, xohlasa berk tashlaydi.\nEng kuchli urgan odam stoldagi hamma kartani oladi va keyingi yurishni qiladi. Keyin hamma qo\'lini kolodadan to\'ldiradi.\n\nBura: qo\'lida 4 ta ko\'zir bo\'lgan odam o\'z yurish navbatida Bura e\'lon qiladi va raundni yutadi.\n\nJarima: 0 ochko 6, 30 dan kam 4, 60 dan kam 2, 60 va undan ko\'p bo\'lsa jarima yo\'q.\n12 jarima to\'plagan odam kozel bo\'ladi. 4 kishi yakka yoki 2 ga 2 o\'ynashi mumkin.</string>
+    <string name="secrets_text">1. 120 ochkoning 84 tasi 8 ta kartada: 4 ta T va 4 ta 10. O\'yin aslida shu kartalar uchun.\n2. Ko\'proq olish emas, chegaradan o\'tish muhim: 30 va 60.\n3. Ko\'zir 100 holatdan 77 tasida almashadi. Eski ko\'zirni koloda tugaguncha ishlating.\n4. 2 kishida kolodani tugatgan yurishni yutqazgan odam yashirin kartani oladi, u esa aniq yangi ko\'zir.\n5. Urish majburiy, shuning uchun 0 ochkoli karta ham hujum: raqib bekorga kuchli kartasini sarflaydi.\n6. Raqib berk tashladimi, unda uradigan karta aniq yo\'q. Shu rangda yana yuring.\n7. Uradigan kartangiz bir nechta bo\'lsa, eng arzonini tanlang.\n8. T va 10 bilan shu rangdagi boshqa karta qo\'shib yuring: ikkalasini urish ancha qiyin.\n9. Urilish ehtimoli: uradigan kartalar soni ko\'paytirilgan raqib kartalari, bo\'lingan ko\'rinmagan kartalar. 1 dan katta bo\'lsa, xavf yuqori.\n10. Ko\'rinmagan ochko = 120 dan ko\'rganlaringizni ayirgani. Bu son doim aniq.</string>
+    <string name="rules_durak">36 karta, qo\'lda 6 tadan. Koloda tagidagi ochiq karta ko\'zirni bildiradi. Kimda eng kichik ko\'zir bo\'lsa, shu boshlaydi.\n\nYurish: bitta yoki bir xil qiymatdagi bir nechta karta bilan yuriladi.\nUrish: har bir kartani shu rangning kattasi yoki ko\'zir bilan urish kerak.\nQo\'shish: stolda bor qiymatdagi kartani yana tashlash mumkin, ko\'pi bilan 6 ta va himoyachi qo\'lidagidan ko\'p emas.\nBita: hammasi urilsa, kartalar o\'yindan chiqadi va himoyachi keyingi bo\'lib yuradi.\nOlish: ura olmagan yoki xohlamagan odam hamma kartani oladi va navbatini yo\'qotadi.\nO\'tkazma: sizga yurilgan qiymat sizda ham bo\'lsa, uni yoniga qo\'yib, hujumni keyingi odamga o\'tkazasiz. Bitta karta urilgandan keyin o\'tkazib bo\'lmaydi.\n\nHar yurishdan keyin hamma qo\'lini 6 tagacha to\'ldiradi. Koloda tugagach kartasidan qutulgan odam chiqib ketadi.\nOxirida kartasi bilan qolgan odam durak. 3 marta durak bo\'lgan o\'yinni yutqazadi.</string>
+    <string name="rules_108">36 karta, qo\'lda 4 tadan, bitta karta ochiladi.\n\nYurish: ochiq kartaga rangi yoki qiymati mos karta qo\'yiladi.\nMos karta bo\'lsa, yurish shart. Faqat damani ushlab turish mumkin.\nMos karta bo\'lmasa, kolodadan bitta olinadi. U ham tushmasa, navbat o\'tadi. Koloda tugasa, o\'ynalgan kartalar aralashtiriladi.\n\n6: keyingi odam 1 ta karta oladi va yurmaydi.\n7: 2 ta oladi va yurmaydi.\nK♠: 4 ta oladi va yurmaydi.\nT: keyingi odam yurmaydi.\n8: o\'sha odam yana yuradi.\nD: istalgan kartaga tushadi va rang buyuradi.\n\nBirinchi tugatgan raundni yutadi. Qolganlarga qo\'lidagi karta jarima bo\'ladi: T 11, 10 o\'nta, K 4, D 3, V 2, qolgani o\'z qiymati. Yakka qolgan dama 20, yakka D♠ 40.\nOxirgi kartasi dama bo\'lgan odamdan 20, D♠ bo\'lsa 40 ayriladi.\nHisob aynan 108 bo\'lsa, 0 ga tushadi. 108 dan oshgan odam yutqazadi.</string>
+    <string name="rules_pirra">52 karta. Qo\'lda 4 tadan, stolda 4 ta ochiq karta. Qo\'llar bo\'shasa, yana 4 tadan beriladi.\n\nOlish: qo\'ldagi karta stoldan xuddi shu qiymatdagi kartani yoki yig\'indisi unga teng kartalarni oladi. Tuz 1 deb sanaladi.\nV, D, K faqat o\'ziga o\'xshagan bitta kartani oladi.\nBir yurishda faqat bitta kombinatsiya olinadi. Tanlagan kartangiz ola olsa, olishi shart.\nHech narsa olmaydigan karta stolda qoladi.\nOxirida stolda qolgan kartalar eng keyin olgan odamga tushadi.\n\nOchkolar: eng ko\'p karta 2, eng ko\'p chillak 1, 2♣ 1, 10♦ 1. Ikki kishi teng bo\'lsa, ochko teng bo\'linadi.\n"Stol tozalansa +1" yoqilgan bo\'lsa, stolni butunlay yig\'ishtirgan yurish ham 1 ochko beradi.\n21 (yoki 11) ochkoga birinchi yetgan yutadi.</string>
+    <string name="rules_ishon">36 karta teng tarqatiladi.\n\nYurish: 1-4 ta karta berk qo\'yiladi va nomi aytiladi, masalan "ikkita 7". Nomi yolg\'on bo\'lishi mumkin.\nKeyingi odam o\'sha nom bilan yana karta qo\'yadi yoki "Ishonmayman" deydi.\nTekshirish: oxirgi qo\'yilgan kartalar ochiladi. Bittasi ham boshqa bo\'lsa, yolg\'onchi butun uyumni oladi va ishonmagan odam yuradi. Hammasi rost bo\'lsa, uyumni ishonmagan odam oladi.\nTo\'rttasi: qo\'lida bir qiymatning to\'rttasi yig\'ilsa, ular darrov o\'yindan chiqadi.\n\nOxirgi kartasini qo\'ygan odamga ishonishsa yoki tekshirganda rost chiqsa, u yutadi.\nEng ko\'p kartasi qolgan odamga 1 jarima yoziladi. 3 jarima yig\'gan yutqazadi.</string>
+    <string name="rules_nine">36 karta hammaga tarqatiladi. 9♦ kimda bo\'lsa, shu uni qo\'yib boshlaydi.\n\nYurish: istalgan rangning to\'qqizligi yoki stoldagi qatorning chetiga tutash karta qo\'yiladi: yuqoriga 10, V, D, K, T, pastga 8, 7, 6.\nMos karta bo\'lsa, qo\'yish shart. Bo\'lmasa, navbat o\'tadi.\n\nBirinchi tugatgan yutadi. Qolganlarga qo\'lidagi har bir karta uchun 1 jarima yoziladi. 30 jarima yig\'gan yutqazadi.</string>
+    <string name="course_done">Bu o\'yinning hamma darslari tugadi!</string>
+    <string name="ch_rules">Qoidalar</string>
+    <string name="ch_rules_sub">Kartalar, urish va birinchi o\'yin</string>
+    <string name="ch_count">Sanash</string>
+    <string name="ch_count_sub">Ochko, tuz va o\'nliklarni yodda tutish</string>
+    <string name="ch_trump">Ko\'zir</string>
+    <string name="ch_trump_sub">Ko\'zirni sanash va yashirin karta</string>
+    <string name="ch_prob">Ehtimol</string>
+    <string name="ch_prob_sub">Raqib ura oladimi, berk kartada nima bor</string>
+    <string name="ch_decide">Qaror</string>
+    <string name="ch_decide_sub">Eng yaxshi yurishni topish, oxirgi kartalar</string>
+    <string name="ch_master">Usta</string>
+    <string name="ch_master_sub">Sherik bilan o\'yin va imtihon</string>
+    <string name="ls_1">Dars: kartalar va ochkolar</string>
+    <string name="ls_2">Dars: o\'yin qanday ketadi</string>
+    <string name="ls_3">Dars: ochko sanash</string>
+    <string name="ls_4">Dars: tuz va o\'nliklar</string>
+    <string name="ls_5">Dars: ko\'zir almashishi</string>
+    <string name="ls_6">Dars: ehtimolni hisoblash</string>
+    <string name="ls_7">Dars: to\'g\'ri qaror</string>
+    <string name="ls_8">Dars: berk kartalar</string>
+    <string name="ls_9">Dars: oxirgi kartalar</string>
+    <string name="ls_10">Dars: sherik bilan o\'yin</string>
+    <string name="ls_11">Dars: imtihonga tayyorlik</string>
+    <string name="ol_1">Dars: qanday o\'ynaladi</string>
+    <string name="ol_2">Dars: yutish yo\'llari</string>
+    <string name="ol_3">Dars: ustalar siri</string>
+    <string name="oc_rules_sub">O\'rganing va birinchi raundni o\'ynang</string>
+    <string name="oc_tactic">Yutish yo\'llari</string>
+    <string name="oc_tactic_sub">Yaxshi yurishni topish</string>
+    <string name="oc_master">Usta</string>
+    <string name="oc_master_sub">Kartalarni sanab, kuchli botni yutish</string>
+    <string name="op_medium">O\'yin: o\'rta botga qarshi</string>
+    <string name="op_exam">Imtihon: kuchli botni yuting</string>
+    <string name="gym_legal">Mashq: qaysi karta bo\'ladi</string>
+    <string name="gym_penalty">Mashq: jarimani sanash</string>
+    <string name="gym_capture">Mashq: nimani olish mumkin</string>
+    <string name="gym_possible">Mashq: rostmi, yolg\'onmi</string>
+    <string name="gq_legal">Hozir qo\'yish mumkin bo\'lgan hamma kartani belgilang</string>
+    <string name="gq_beat">Ura oladigan hamma kartani belgilang</string>
+    <string name="gq_throw">Qo\'shib tashlash mumkin bo\'lgan hamma kartani belgilang</string>
+    <string name="gq_penalty">Qo\'lda shu qoldi. Jarima qancha?</string>
+    <string name="gq_capture">%1$s nimani oladi?</string>
+    <string name="gq_possible">Raqib "%1$d ta %2$s" dedi. Bu rost bo\'lishi mumkinmi?</string>
+    <string name="gq_can">Mumkin</string>
+    <string name="gq_cannot">Aniq yolg\'on</string>
+    <string name="gx_marked">To\'g\'ri kartalar yashil hoshiyada</string>
+    <string name="gx_penalty">T 11, K 4, D 3, V 2, qolgani o\'z qiymati. Jami %1$d</string>
+    <string name="gx_lone">Yakka qolgan dama: %1$d. D♠ bo\'lsa 40, boshqasi 20</string>
+    <string name="gx_over">Sizda %1$d ta bor, u %2$d ta dedi. Jami 4 tadan oshadi: yolg\'on</string>
+    <string name="gx_fits">Sizda %1$d ta bor, u %2$d ta dedi. 4 tadan oshmaydi: bo\'lishi mumkin</string>
+    <string name="g_durak">Durak</string>
+    <string name="g_108">108</string>
+    <string name="g_pirra">Pirra</string>
+    <string name="g_ishon">Ishonmayman</string>
+    <string name="g_nine">To\'qqizlik</string>
+    <string name="gl_burkozel">Ochko yig\'ish, 2-4 kishi</string>
+    <string name="gl_durak">Oddiy va o\'tkazma</string>
+    <string name="gl_108">Kartadan qutulish</string>
+    <string name="gl_pirra">Stoldan yig\'ish</string>
+    <string name="gl_ishon">Yolg\'onni topish</string>
+    <string name="gl_nine">Qator terish</string>
+    <string name="tile_left">Davom etadi</string>
+    <string name="learn_this">Bu o\'yinni o\'rganish</string>
+    <string name="v_plain">Oddiy</string>
+    <string name="v_push">O\'tkazma</string>
+    <string name="v_21">21 gacha</string>
+    <string name="v_11">11 gacha</string>
+    <string name="v_clean">Stol tozalansa +1</string>
+    <string name="status_must">Ura olasiz: urish shart</string>
+    <string name="status_cannot">Uradigan karta yo\'q: %1$d ta berk tashlang</string>
+    <string name="act_throw">Tashlash</string>
+    <string name="act_enough">Bo\'ldi</string>
+    <string name="act_take">Olaman</string>
+    <string name="act_push">O\'tkazish</string>
+    <string name="act_draw">Karta olish</string>
+    <string name="act_pass">O\'tkazib yuborish</string>
+    <string name="act_collect">Olish</string>
+    <string name="act_lay">Qo\'yish</string>
+    <string name="act_doubt">Ishonmayman!</string>
+    <string name="act_believe">Ishonaman</string>
+    <string name="st_durak_beat">Uring yoki oling</string>
+    <string name="st_durak_lead">Siz yurasiz</string>
+    <string name="st_durak_more">Raqib olyapti, qo\'shib berasizmi?</string>
+    <string name="st_durak_throw">Yana tashlaysizmi?</string>
+    <string name="st_108">Rangi yoki qiymati mos karta qo\'ying</string>
+    <string name="st_108_again">Sakkizlik: yana siz yurasiz</string>
+    <string name="st_108_draw">Mos karta yo\'q, bitta oling</string>
+    <string name="st_none">Mos karta yo\'q</string>
+    <string name="st_pirra_take">Karta tanlang: olsa bo\'ladi</string>
+    <string name="st_pirra_lay">Oladigan karta yo\'q, bittasini qo\'ying</string>
+    <string name="st_ishon_lead">1-4 ta karta tanlab, nomini ayting</string>
+    <string name="st_ishon">Karta qo\'shing yoki ishonmang</string>
+    <string name="st_ishon_last">Bu uning oxirgi kartasi</string>
+    <string name="st_nine">Mos kartani qo\'ying</string>
+    <string name="mv_throw">%1$s ni qo\'shib tashlash</string>
+    <string name="mv_enough">Boshqa tashlamaslik</string>
+    <string name="mv_beat">%1$s ni %2$s bilan urish</string>
+    <string name="mv_take">Kartalarni olish</string>
+    <string name="mv_push">%1$s bilan o\'tkazish</string>
+    <string name="mv_order">%1$s qo\'yib, %2$s buyurish</string>
+    <string name="mv_draw">Kolodadan olish</string>
+    <string name="mv_pass">Navbatni o\'tkazish</string>
+    <string name="mv_lay">%1$s ni stolga qo\'yish</string>
+    <string name="mv_collect">%1$s bilan %2$s ni olish</string>
+    <string name="mv_claim">%1$s qo\'yib, "%2$d ta %3$s" deyish</string>
+    <string name="ask_suit">Qaysi rangni buyurasiz?</string>
+    <string name="ask_name">%1$d ta karta. Nima deysiz?</string>
+    <string name="ask_name_hint">Yashili rost bo\'ladi</string>
+    <string name="rm_ok">Yomon emas</string>
+    <string name="rm_bad">Yaxshirog\'i bor edi</string>
+    <string name="why_durak_take">Kuchli kartani saqlash uchun hozir olish arzonroq.</string>
+    <string name="why_durak_push">Hujum keyingi odamga o\'tadi, siz karta sarflamaysiz.</string>
+    <string name="why_durak_enough">Qolgan kartalar keyinroq kerak bo\'ladi.</string>
+    <string name="why_durak_trump">Boshqa karta urmaydi, eng kichik ko\'zir yetadi.</string>
+    <string name="why_durak_beat">Shu rangning eng arzon kartasi yetadi.</string>
+    <string name="why_durak_pair">Juftlikni urish qiyinroq va kartangiz tez kamayadi.</string>
+    <string name="why_durak_low">Avval kichik va keraksiz kartadan qutuling.</string>
+    <string name="why_durak_throw">Keraksiz karta ketadi, raqibga esa qiyinlashadi.</string>
+    <string name="why_108_draw">Hozir qo\'yadigan foydali karta yo\'q.</string>
+    <string name="why_108_dama">O\'zingizda ko\'p rangni buyursangiz, yurish sizda qoladi.</string>
+    <string name="why_108_attack">Raqib yurolmay qoladi yoki kartasi ko\'payadi.</string>
+    <string name="why_108_eight">Yana o\'zingiz yurasiz: bir yo\'la ikki karta ketadi.</string>
+    <string name="why_108_heavy">Qo\'lda qolsa qimmat turadigan kartadan oldin qutuling.</string>
+    <string name="why_pirra_lay">Raqibga eng kam foyda beradigan karta shu.</string>
+    <string name="why_pirra_gold">10♦ va 2♣ ning har biri tayyor ochko.</string>
+    <string name="why_pirra_chillak">Chillak ko\'p yig\'ilsa, yana 1 ochko.</string>
+    <string name="why_pirra_many">Ko\'proq karta olgan 2 ochko oladi.</string>
+    <string name="why_ishon_call">Uning gapi rost bo\'lishi qiyin, tekshirish foydali.</string>
+    <string name="why_ishon_believe">Yolg\'on bo\'lish ehtimoli kam.</string>
+    <string name="why_ishon_true">Rost yurishdan qo\'rqmaysiz.</string>
+    <string name="why_ishon_lie">Rost karta yo\'q yoki kam, yolg\'iz kartani yashirish vaqti.</string>
+    <string name="why_nine_nine">Bu to\'qqizlik o\'zingizning kartalaringizga yo\'l ochadi.</string>
+    <string name="why_nine_open">Keyingi kartalaringizga yo\'l ochadi, raqibga esa kam yordam beradi.</string>
+    <string name="suit_is">Rang: %1$s</string>
+    <string name="taken_cards">%1$d olgan</string>
+    <string name="claim">%1$d ta %2$s</string>
+    <string name="say_pass">%1$s: bo\'ldi</string>
+    <string name="say_take">%1$s oladi</string>
+    <string name="say_beaten">Bita</string>
+    <string name="say_suit">Endi %1$s</string>
+    <string name="say_draw">%1$s: +%2$d karta</string>
+    <string name="say_skip">%1$s o\'tkazib yuboradi</string>
+    <string name="say_claim">%1$s: %2$d ta %3$s</string>
+    <string name="say_liar">Yolg\'on! %1$s oladi</string>
+    <string name="say_honest">%1$s rost aytgan</string>
+    <string name="say_doubt">%1$s: ishonmayman!</string>
+    <string name="say_four">%1$s: to\'rtta %2$s chiqdi</string>
+    <string name="say_clean">%1$s stolni tozaladi</string>
+    <string name="say_push">%1$s o\'tkazdi</string>
+    <string name="pl_win">Siz yutdingiz!</string>
+    <string name="pl_win_team">Siz va sherigingiz yutdi!</string>
+    <string name="pl_lose">%1$s yutdi</string>
+    <string name="pl_last">Bu safar siz yutqazdingiz</string>
+    <string name="pl_durak_me">Siz durak bo\'ldingiz</string>
+    <string name="pl_durak">%1$s durak bo\'ldi</string>
+    <string name="of_limit">%1$d / %2$d</string>
+    <string name="cards_n">%1$d ta karta</string>
+    <string name="play_stats">Qarorlar: %1$d, xatolar: %2$d</string>
+    <string name="part_cards">Eng ko\'p karta</string>
+    <string name="part_chillak">Eng ko\'p chillak</string>
+    <string name="part_two">2♣</string>
+    <string name="part_ten">10♦</string>
+    <string name="part_clean">Stol tozalandi</string>
+    <string name="score_other">%1$s: %2$d</string>
+    <string name="losers_were">Yutqazganlar: %1$s</string>
     <string-array name="rank_labels">
         <item>6</item>
         <item>7</item>
@@ -361,6 +497,10 @@
         <item>K</item>
         <item>10</item>
         <item>T</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
     </string-array>
     <string-array name="rank_names">
         <item>olti</item>
@@ -372,6 +512,10 @@
         <item>qirol</item>
         <item>o\'n</item>
         <item>tuz</item>
+        <item>ikki</item>
+        <item>uch</item>
+        <item>to\'rt</item>
+        <item>besh</item>
     </string-array>
     <string-array name="quick_words">
         <item>Salom!</item>

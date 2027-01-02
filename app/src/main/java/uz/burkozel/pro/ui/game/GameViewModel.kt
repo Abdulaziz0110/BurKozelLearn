@@ -80,6 +80,8 @@ data class GameUi(
     val canLead: Boolean = false,
     val canBeat: Boolean = false,
     val canDown: Boolean = false,
+    /** An answer is in the hand, so it has to be given. */
+    val mustBeat: Boolean = false,
     val canSwap: Boolean = false,
     val canBura: Boolean = false,
     val hintsAllowed: Boolean = false,
@@ -163,7 +165,8 @@ class GameViewModel(
         game = Game(s.players, s.teams, s.aids.buriedVisible, rnd.nextLong())
         deck = g.deck
         first = g.first
-        if (!replay(g.moves)) return false
+        // moves from before the rule "who can beat has to": the same cards are dealt again
+        if (!replay(g.moves)) replay(emptyList())
         roundNo = g.round
         for (i in totals.indices) totals[i] = g.totals[i]
         stats = g.stats
@@ -515,6 +518,7 @@ class GameViewModel(
             canLead = free && !r.trickActive && r.isLegalLead(0, selected),
             canBeat = free && r.trickActive && r.isLegalResponse(0, selected, true),
             canDown = free && r.trickActive && r.isLegalResponse(0, selected, false),
+            mustBeat = myTurn && r.trickActive && !r.mayThrow(0),
             canSwap = free && r.canSwap(0),
             canBura = free && r.canDeclareBura(0),
             hintsAllowed = spec.aids.hints,

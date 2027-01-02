@@ -7,7 +7,7 @@ import java.util.Random
  * Pirra: 52 cards, four in a hand and four on the table. A card takes one of the same value or several that make it up together (tuz = 1);
  * valet, dama and qirol take only their own kind. Most cards = 2, most chillak = 1, 2 chillak = 1, 10 g'isht = 1.
  *
- * Board.info = cleaned tables of every seat, then the seat that has taken last (-1 = nobody).
+ * Board.info = cleaned tables of every seat, then the seat that has taken last (-1 = nobody); after the end the parts of the score of every side.
  */
 class Pirra(rules: Rules) : Plain(rules) {
     private val table = ArrayList<Int>()
@@ -20,7 +20,7 @@ class Pirra(rules: Rules) : Plain(rules) {
     fun start(d: IntArray, leader: Int) {
         first = leader % n
         deck(d, 4)
-        for (i in 0 until 4) lay(stock[at++])
+        for (i in 0 until 4) stock[at++].let { c -> move(c, Place.STOCK, Place.TABLE, lay(c)) }
         turn = first
     }
 
@@ -116,7 +116,8 @@ class Pirra(rules: Rules) : Plain(rules) {
     override fun look(viewer: Int): Board = Board(
         Kind.PIRRA, n, rules.teams, rules.variant, hands[viewer], List(n) { Pack.count(hands[(viewer + it) % n]) }, table.indices.map { Spot(table[it], slots[it]) },
         left, -1, List(n) { Pack.count(piles[(viewer + it) % n]) }, 0, (turn - viewer + n) % n, over, -1,
-        List(n) { cleans[(viewer + it) % n] } + if (lastTaker < 0) -1 else (lastTaker - viewer + n) % n, if (turn == viewer) moves() else emptyList(),
+        List(n) { cleans[(viewer + it) % n] } + (if (lastTaker < 0) -1 else (lastTaker - viewer + n) % n) +
+            (if (over) (0 until rules.sides).flatMap { parts((rules.side(viewer) + it) % rules.sides).toList() } else emptyList()), if (turn == viewer) moves() else emptyList(),
     )
 
     override fun copy(): Pirra = Pirra(rules).also { o ->

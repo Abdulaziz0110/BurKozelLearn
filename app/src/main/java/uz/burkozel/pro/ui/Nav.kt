@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -57,7 +58,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.StateFlow
+import uz.burkozel.games.Kind
+import uz.burkozel.games.Pirra
+import uz.burkozel.games.Rules
 import uz.burkozel.pro.AppContainer
+import uz.burkozel.pro.data.GameChoice
+import uz.burkozel.pro.ui.play.GymScreen
+import uz.burkozel.pro.ui.play.GymViewModel
+import uz.burkozel.pro.ui.play.PlayScreen
+import uz.burkozel.pro.ui.play.PlaySpec
+import uz.burkozel.pro.ui.play.PlayViewModel
+import uz.burkozel.pro.ui.screens.GamePage
 import uz.burkozel.pro.Curriculum
 import uz.burkozel.pro.R
 import uz.burkozel.pro.Step
@@ -102,16 +113,37 @@ object Routes {
     const val GAME = "game/{id}"
     const val DAILY = "daily"
     const val FREE = "free"
-    const val RULES = "rules"
+    const val GYM = "gym/{id}"
+    const val PLAY_STEP = "playstep/{id}"
+    const val PAGE = "page/{kind}"
+    const val PLAY = "play/{kind}"
+    const val RULES = "rules/{kind}"
     const val SETTINGS = "settings"
     const val JOIN = "join"
     const val ONLINE = "online"
+
+    fun game(k: Kind) = "page/${k.name}"
+    fun play(k: Kind) = "play/${k.name}"
+    fun rules(k: Kind) = "rules/${k.name}"
+
+    /** Not a page of its own: the second tab with this game. */
+    fun learn(k: Kind) = "learn:${k.name}"
 
     fun forStep(s: Step): String = when (s.kind) {
         StepKind.LESSON -> "lesson/${s.id}"
         StepKind.DRILL -> "drill/${s.id}"
         StepKind.GAME -> "game/${s.id}"
+        StepKind.GYM -> "gym/${s.id}"
+        StepKind.PLAY -> "playstep/${s.id}"
     }
+}
+
+/** A game with bots as it has been chosen on the page of the game. */
+private fun freePlay(k: Kind, c: GameChoice, s: SettingsEntity): PlaySpec {
+    val pairs = k == Kind.PIRRA && c.table == 3
+    val n = if (c.table == 3) 4 else c.table + 2
+    val variant = when (k) { Kind.DURAK -> c.variant and 1; Kind.PIRRA -> c.variant and (Pirra.CLEAN or Pirra.SHORT); else -> 0 }
+    return PlaySpec(Rules(k, n, pairs, variant), c.level, s.hints, s.feedback)
 }
 
 @Composable
@@ -126,6 +158,8 @@ fun AppNav(app: AppContainer, toTable: StateFlow<Int>) {
     val repo = app.repo
     val asked by toTable.collectAsStateWithLifecycle()
     LaunchedEffect(asked) { if (asked > 0 && app.hub.active) nav.navigate(Routes.ONLINE) { launchSingleTop = true; popUpTo(Routes.HOME) } }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var learn by rememberSaveable { mutableStateOf(Kind.BURKOZEL) }
     fun back() {
         if (nav.currentBackStackEntry?.destination?.route != Routes.HOME) nav.popBackStack()
     }
@@ -134,7 +168,43 @@ fun AppNav(app: AppContainer, toTable: StateFlow<Int>) {
         enterTransition = { fadeIn(tween(200)) + scaleIn(tween(240), 0.96f) }, exitTransition = { fadeOut(tween(120)) },
         popEnterTransition = { fadeIn(tween(200)) }, popExitTransition = { fadeOut(tween(160)) + scaleOut(tween(200), 0.96f) },
     ) {
-        composable(Routes.HOME) { Tabs(app) { nav.navigate(it) { launchSingleTop = true } } }
+        composable(Routes.HOME) { Tabs(app, tab, { tab = it }, learn, { learn = it }) { nav.navigate(it) { launchSingleTop = true } } }
+        fun kind(e: androidx.navigation.NavBackStackEntry) = Kind.entries.firstOrNull { it.name == e.arguments?.getString("kind") }
+        composable(Routes.PAGE) { entry ->
+            val k = kind(entry)
+            if (k == null) GoBack(nav) else GamePage(k, { to ->
+                if (to.startsWith("learn:")) {
+                    learn = k
+                    tab = 1
+                    nav.popBackStack(Routes.HOME, false)
+                } else nav.navigate(to) { launchSingleTop = true }
+            }) { back() }
+        }
+        composable(Routes.PLAY) { entry ->
+            val k = kind(entry)
+            val settings by repo.settings.collectAsStateWithLifecycle<SettingsEntity?>(initialValue = null)
+            val s = settings
+            if (k == null) GoBack(nav) else if (s != null) {
+                val vm: PlayViewModel = viewModel(factory = viewModelFactory { initializer { PlayViewModel(repo, app.plays, null, freePlay(k, app.prefs.now.game(k), s)) } })
+                PlayScreen(vm) { back() }
+            }
+        }
+        composable(Routes.PLAY_STEP) { entry ->
+            val step = Curriculum.step(entry.arguments?.getString("id") ?: "")
+            val spec = step?.play
+            if (step == null || spec == null) GoBack(nav) else {
+                val vm: PlayViewModel = viewModel(factory = viewModelFactory { initializer { PlayViewModel(repo, app.plays, step.id, spec) } })
+                PlayScreen(vm) { back() }
+            }
+        }
+        composable(Routes.GYM) { entry ->
+            val step = Curriculum.step(entry.arguments?.getString("id") ?: "")
+            val spec = step?.gym
+            if (step == null || spec == null) GoBack(nav) else {
+                val vm: GymViewModel = viewModel(factory = viewModelFactory { initializer { GymViewModel(repo, step.id, spec) } })
+                GymScreen(vm, stringResource(step.title)) { back() }
+            }
+        }
         composable(Routes.LESSON) { entry ->
             val step = Curriculum.step(entry.arguments?.getString("id") ?: "")
             if (step == null || step.kind != StepKind.LESSON) GoBack(nav) else LessonScreen(step) { back() }
@@ -176,32 +246,31 @@ fun AppNav(app: AppContainer, toTable: StateFlow<Int>) {
             }
         }
         composable(Routes.ONLINE) { OnlineScreen({ nav.popBackStack(Routes.HOME, false) }) { nav.navigate(Routes.JOIN) { popUpTo(Routes.HOME) } } }
-        composable(Routes.RULES) { RulesScreen { back() } }
+        composable(Routes.RULES) { entry -> RulesScreen(kind(entry) ?: Kind.BURKOZEL) { back() } }
         composable(Routes.SETTINGS) { SettingsScreen { back() } }
     }
 }
 
 /** Three pages; the open one is a card drawn from a hand. */
 @Composable
-private fun Tabs(app: AppContainer, onOpen: (String) -> Unit) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+private fun Tabs(app: AppContainer, tab: Int, onTab: (Int) -> Unit, learn: Kind, onLearn: (Kind) -> Unit, onOpen: (String) -> Unit) {
     val l = look
     val sheets = remember { HomeSheets() }
     val news by app.news.collectAsStateWithLifecycle()
-    androidx.activity.compose.BackHandler(tab != 0) { tab = 0 }
+    androidx.activity.compose.BackHandler(tab != 0) { onTab(0) }
     Box(Modifier.fillMaxSize().paper(l)) {
         Column(Modifier.fillMaxSize()) {
             AnimatedContent(tab, Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(90)) }, label = "tab") {
                 when (it) {
                     0 -> HomeTab(sheets, onOpen)
-                    1 -> LearnTab(onOpen)
+                    1 -> LearnTab(learn, onLearn, onOpen)
                     else -> ResultsTab()
                 }
             }
             Row(Modifier.fillMaxWidth().background(l.card).border(1.dp, l.line).navigationBarsPadding().padding(horizontal = 10.dp)) {
-                Tab(R.drawable.ic_cards, stringResource(R.string.tab_game), tab == 0, Modifier.weight(1f)) { tab = 0 }
-                Tab(R.drawable.ic_learn, stringResource(R.string.tab_learn), tab == 1, Modifier.weight(1f)) { tab = 1 }
-                Tab(R.drawable.ic_notebook, stringResource(R.string.tab_results), tab == 2, Modifier.weight(1f)) { tab = 2 }
+                Tab(R.drawable.ic_cards, stringResource(R.string.tab_game), tab == 0, Modifier.weight(1f)) { onTab(0) }
+                Tab(R.drawable.ic_learn, stringResource(R.string.tab_learn), tab == 1, Modifier.weight(1f)) { onTab(1) }
+                Tab(R.drawable.ic_notebook, stringResource(R.string.tab_results), tab == 2, Modifier.weight(1f)) { onTab(2) }
             }
         }
         HomeSheetViews(sheets)

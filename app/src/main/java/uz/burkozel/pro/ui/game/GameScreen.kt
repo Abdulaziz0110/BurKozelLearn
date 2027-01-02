@@ -101,11 +101,13 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
                 ui.hintLoading -> stringResource(R.string.hint_loading)
                 view.over -> ""
                 !ui.myTurn -> stringResource(R.string.status_thinking, labels.player(view.turn, teams))
+                view.trickActive && ui.mustBeat -> stringResource(R.string.status_must)
+                view.trickActive && !view.canBeat() -> stringResource(R.string.status_cannot, view.k)
                 view.trickActive -> if (view.k == 1) stringResource(R.string.status_answer_one) else stringResource(R.string.status_answer, view.k)
                 else -> stringResource(R.string.status_lead)
             }
             Controls(
-                Moves(myTurn, view.trickActive && ui.myTurn, ui.canLead, ui.canBeat, ui.canDown, ui.canSwap, ui.canBura), status, ui.thinking || ui.hintLoading,
+                Moves(myTurn, view.trickActive && ui.myTurn, ui.canLead, ui.canBeat, ui.canDown, ui.canSwap, ui.canBura, ui.mustBeat, ui.view?.let { it.trickActive && it.teams && it.best % 2 == 0 } == true), status, ui.thinking || ui.hintLoading,
                 { move(vm::lead) }, { move(vm::beat) }, { move(vm::throwDown) }, { move(vm::swap) }, { move(vm::bura) },
             )
         },
@@ -148,12 +150,12 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
 
 /** Short note that comes down over the opponent's cards. */
 @Composable
-private fun Notice(open: Boolean, modifier: Modifier, content: @Composable () -> Unit) = AnimatedVisibility(
+internal fun Notice(open: Boolean, modifier: Modifier, content: @Composable () -> Unit) = AnimatedVisibility(
     open, modifier, enter = slideInVertically(spring(0.75f, 420f)) { -it } + fadeIn(), exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(180)),
 ) { Box(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 10.dp).padding(top = 62.dp)) { content() } }
 
 @Composable
-private fun NoteBox(back: androidx.compose.ui.graphics.Color, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+internal fun NoteBox(back: androidx.compose.ui.graphics.Color, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxWidth().clip(Corners.medium).background(back).clickable(onClick = onClose).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
 
 @Composable

@@ -49,6 +49,8 @@ fun TableScreen(
     actions: @Composable RowScope.() -> Unit,
     controls: @Composable () -> Unit,
     over: @Composable BoxScope.() -> Unit = {},
+    limit: Int = 12,
+    goat: Boolean = true,
     table: @Composable (Modifier) -> Unit,
 ) {
     LightIcons()
@@ -56,7 +58,7 @@ fun TableScreen(
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIcon(R.drawable.ic_close, stringResource(R.string.exit_game), onExit, tint = Velvet.text)
-                ScoreStrip(sides, Modifier.weight(1f).padding(horizontal = 4.dp))
+                ScoreStrip(sides, Modifier.weight(1f).padding(horizontal = 4.dp), limit, goat)
                 actions()
             }
             table(Modifier.weight(1f).fillMaxWidth())
@@ -90,7 +92,7 @@ private fun LightIcons() {
 }
 
 /** What the player can do now. */
-data class Moves(val turn: Boolean, val answer: Boolean, val lead: Boolean, val beat: Boolean, val down: Boolean, val swap: Boolean, val bura: Boolean)
+data class Moves(val turn: Boolean, val answer: Boolean, val lead: Boolean, val beat: Boolean, val down: Boolean, val swap: Boolean, val bura: Boolean, val must: Boolean = false, /** The partner is winning: both answers are allowed. */ val free: Boolean = false)
 
 /** One line of words and one line of buttons; the height never changes, so the cards do not jump. */
 @Composable
@@ -109,8 +111,9 @@ fun Controls(m: Moves, status: String, waiting: Boolean, onLead: () -> Unit, onB
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (m.answer) {
-                BigButton(stringResource(R.string.action_beat), onBeat, Modifier.weight(1f), Tone.SAFFRON, m.turn && m.beat)
-                BigButton(stringResource(R.string.action_down), onDown, Modifier.weight(1f), Tone.VELVET, m.turn && m.down)
+                // who can beat has to: the other button is not even shown
+                if (m.must || m.free) BigButton(stringResource(R.string.action_beat), onBeat, Modifier.weight(1f), Tone.SAFFRON, m.turn && m.beat)
+                if (!m.must) BigButton(stringResource(R.string.action_down), onDown, Modifier.weight(1f), if (m.free) Tone.VELVET else Tone.SAFFRON, m.turn && m.down)
             } else BigButton(stringResource(R.string.action_lead), onLead, Modifier.weight(1f), Tone.SAFFRON, m.turn && m.lead)
         }
     }

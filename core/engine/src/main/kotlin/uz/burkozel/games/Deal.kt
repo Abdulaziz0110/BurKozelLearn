@@ -230,11 +230,17 @@ abstract class Plain(rules: Rules) : Deal(rules) {
         }
     }
 
-    final override fun opening(): List<List<Act>> = List(n) { listOf(Flow(emptyList(), Say.DEAL)) }
+    /** How the cards have been dealt: everything from the stock, which has [Flow.arg] cards at first. */
+    final override fun opening(): List<List<Act>> = develop()
 
     protected fun deck(d: IntArray, each: Int) {
         var k = 0
-        for (i in 0 until each) for (p in 0 until n) hands[p] = hands[p] or Pack.bit(d[k++])
+        film = ArrayList()
+        scene(Say.DEAL, 0, d.size)
+        for (i in 0 until each) for (p in 0 until n) {
+            move(d[k], Place.STOCK, Place.HAND + p, seen = 1 shl p)
+            hands[p] = hands[p] or Pack.bit(d[k++])
+        }
         stock = d.copyOfRange(k, d.size)
         at = 0
     }

@@ -46,6 +46,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import uz.burkozel.engine.Cards
 import uz.burkozel.engine.Move
+import uz.burkozel.games.Kind
+import uz.burkozel.pro.ui.board.BoardFeed
+import uz.burkozel.pro.ui.board.rememberBoard
+import uz.burkozel.pro.ui.play.Ask
+import uz.burkozel.pro.ui.play.BoardControls
+import uz.burkozel.pro.ui.play.BoardTable
+import uz.burkozel.pro.ui.play.EndPage
+import uz.burkozel.pro.ui.play.Hand
+import uz.burkozel.pro.ui.table.velvet
 import uz.burkozel.online.OnlineState
 import uz.burkozel.online.Player
 import uz.burkozel.online.Stage
@@ -85,7 +94,11 @@ internal fun OnlineTable(s: OnlineState, links: Int, onLeave: () -> Unit) {
     val n = s.players.size.coerceAtLeast(2)
     val labels = rememberLabels(n)
     val table = rememberTable()
+    val board = rememberBoard()
+    val hand = remember { Hand() }
     val v = s.view
+    val b = s.board
+    val idle = if (b != null) board.idle else table.idle
     val me = labels.player(0, false)
     val someone = stringResource(R.string.friend)
     val names = List(n) { if (it == 0) me else s.players.getOrNull(it)?.name?.ifEmpty { null } ?: someone }
@@ -96,10 +109,10 @@ internal fun OnlineTable(s: OnlineState, links: Int, onLeave: () -> Unit) {
     val selected = if (v == null) 0L else picked and v.hand
     val end = s.result
     val over = (s.stage == Stage.ROUND_END || s.stage == Stage.GAME_END) && end != null
-    val showEnd = over && table.idle
-    val myTurn = s.stage == Stage.PLAYING && v != null && v.myTurn && table.idle && !s.sending
+    val showEnd = over && idle
+    val myTurn = s.stage == Stage.PLAYING && s.look?.myTurn == true && idle && !s.sending
     BackHandler { leaving = true }
-    LaunchedEffect(myTurn, v?.trickNo) { if (myTurn) app.sounds.play(Snd.TURN) }
+    LaunchedEffect(myTurn, v?.trickNo ?: s.events.lastOrNull()?.id) { if (myTurn) app.sounds.play(Snd.TURN) }
     LaunchedEffect(showEnd) { if (showEnd) app.sounds.play(if (end.kozel >= 0) Snd.GOAT else if (end.penalties[0] == 0) Snd.WIN else Snd.PLACE) }
 
     fun move(type: Int, mask: Long = 0L) {
@@ -108,22 +121,36 @@ internal fun OnlineTable(s: OnlineState, links: Int, onLeave: () -> Unit) {
         picked = 0L
     }
 
+    fun go(m: Move) {
+        if (!myTurn) return
+        hub.play(m)
+        hand.chosen = 0L
+        hand.asking = emptyList()
+    }
+
     TableScreen(
+        limit = s.rules.limit, goat = s.rules.kind == Kind.BURKOZEL,
         sides = sides.mapIndexed { i, name -> Side(name, s.totals.getOrElse(i) { 0 } - if (over && !showEnd) end.penalties[i] else 0) },
         onExit = { leaving = true },
         actions = { RoundIcon(R.drawable.ic_smile, stringResource(R.string.talk), { talking = true }, tint = Velvet.text) },
         controls = {
+            if (s.rules.kind != Kind.BURKOZEL) {
+                if (b != null) BoardControls(b, names, hand, myTurn, if (s.stage != Stage.PLAYING) "" else if (s.sending) stringResource(R.string.status_sending) else null, s.sending || !b.myTurn, ::go)
+                return@TableScreen
+            }
             val status = when {
                 v == null || v.over || s.stage != Stage.PLAYING -> ""
                 s.sending -> stringResource(R.string.status_sending)
                 !v.myTurn -> stringResource(R.string.status_thinking, names[v.turn])
+                v.trickActive && !v.mayThrow() -> stringResource(R.string.status_must)
+                v.trickActive && !v.canBeat() -> stringResource(R.string.status_cannot, v.k)
                 v.trickActive -> if (v.k == 1) stringResource(R.string.status_answer_one) else stringResource(R.string.status_answer, v.k)
                 else -> stringResource(R.string.status_lead)
             }
             Controls(
                 Moves(
                     myTurn, v != null && v.trickActive && v.myTurn, v?.canLead(selected) == true, v?.canAnswer(selected, true) == true, v?.canAnswer(selected, false) == true,
-                    v?.canSwap() == true, v?.canBura() == true,
+                    v?.canSwap() == true, v?.canBura() == true, v != null && v.trickActive && v.myTurn && !v.mayThrow(), v != null && v.trickActive && v.teams && v.best % 2 == 0,
                 ),
                 status, s.sending || v != null && !v.myTurn,
                 { move(Move.LEAD, selected) }, { move(Move.UP, selected) }, { move(Move.DOWN, selected) }, { move(Move.SWAP) }, { move(Move.BURA) },
@@ -135,6 +162,7 @@ internal fun OnlineTable(s: OnlineState, links: Int, onLeave: () -> Unit) {
                 Bubble(s.players[p], if (n == 2 || p == 1) Alignment.TopStart else if (p == n - 1) Alignment.TopEnd else Alignment.TopCenter, if (n == 2) 122.dp else 168.dp)
             }
             BottomSheet(showEnd, null, paper = true, scrim = 0.25f) { if (end != null) OnlineEnd(s, names, sides) { hub.ready() } }
+            if (b != null) Ask(b, hand, labels, ::go)
             BottomSheet(talking, { talking = false }) {
                 Head(stringResource(R.string.talk))
                 QuickWords(stringArrayResource(R.array.quick_words).toList()) {
@@ -162,7 +190,13 @@ internal fun OnlineTable(s: OnlineState, links: Int, onLeave: () -> Unit) {
         },
     ) { m ->
         Box(m) {
-            TableScene(
+            if (s.rules.kind != Kind.BURKOZEL) {
+                if (b != null) BoardTable(
+                    BoardFeed(hub.key, b, s.events), board, labels,
+                    List(n) { i -> s.players.getOrNull(i).let { Seat(names[i], b.turn == i && !b.over, it?.online == false, it?.bot == true) } },
+                    hand, Modifier.fillMaxSize(), 0L, ::go, active = myTurn,
+                ) else Box(Modifier.fillMaxSize().velvet())
+            } else TableScene(
                 if (v == null) null else TableFeed(hub.key, v, s.events), table, labels,
                 List(n) { i -> s.players.getOrNull(i).let { Seat(names[i], v != null && v.turn == i && !v.over, it?.online == false, n > 2 && it?.bot == true) } },
                 Modifier.fillMaxSize(), selected,
@@ -179,7 +213,7 @@ internal fun OnlineTable(s: OnlineState, links: Int, onLeave: () -> Unit) {
 /** Says why nothing is happening; appears only when something is wrong for longer than a moment. */
 @Composable
 private fun BoxScope.Trouble(s: OnlineState, links: Int) {
-    val v = s.view
+    val v = s.look
     // at a bigger table only the one everybody is waiting for matters
     val who = when {
         s.players.size == 2 -> s.friend
@@ -240,7 +274,9 @@ private fun ColumnScope.OnlineEnd(s: OnlineState, names: List<String>, sides: Li
     val l = look
     val done = s.stage == Stage.GAME_END
     val best = r.penalties.indices.filter { r.penalties[it] == 0 }
-    RoundPage(
+    val b = s.board
+    if (b != null) EndPage(b, s.rules, sides, s.round, r.penalties, r.points, s.totals, r.kozel, if (done) s.rules.winner(s.totals.toIntArray()) else -1)
+    else RoundPage(
         stringResource(R.string.round_n, s.round),
         when {
             r.kozel == 0 && !s.teams -> stringResource(R.string.end_me_kozel)
@@ -257,7 +293,7 @@ private fun ColumnScope.OnlineEnd(s: OnlineState, names: List<String>, sides: Li
         if (sides.size == 2) stringResource(R.string.games_score, s.goats[1], s.goats[0])
         else {
             val count = sides.indices.filter { s.goats[it] > 0 }.map { stringResource(R.string.name_count, sides[it], s.goats[it]) }
-            stringResource(R.string.goats_were, count.joinToString(", "))
+            stringResource(if (b == null) R.string.goats_were else R.string.losers_were, count.joinToString(", "))
         },
         Modifier.fillMaxWidth(), l.ink, style = Words.head, textAlign = TextAlign.Center,
     )

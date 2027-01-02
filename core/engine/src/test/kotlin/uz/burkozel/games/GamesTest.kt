@@ -52,6 +52,7 @@ class GamesTest {
                         if (s.to == 0) hand = hand or Pack.bit(s.card)
                     }
                     in 4..7 -> piles[s.to - 4]++
+                    Place.OPEN -> open = s.card
                     Place.TABLE -> table.add(Spot(if (kind == Kind.ISHON && s.slot == 0) -1 else s.card, s.slot, s.layer))
                     Place.HEAP -> heap++
                 }
@@ -73,7 +74,20 @@ class GamesTest {
         val rnd = Random(7)
         for (r in news) repeat(150) { round ->
             val d = r.deal(deck(r, rnd), rnd.nextInt(r.n)) as Plain
-            val screens = List(r.n) { Screen(d.look(it) as Board) }
+            val opening = d.opening()
+            val empty = (d.look(0) as Board).let { it.copy(hand = 0, counts = List(r.n) { 0 }, table = emptyList(), stock = r.pack, open = -1, heap = 0) }
+            val screens = List(r.n) { v ->
+                Screen(empty).also { s ->
+                    for (f in opening[v]) s.follow(f as Flow, r.kind)
+                    val b = d.look(v) as Board
+                    assertEquals("$r tarqatish", b.hand, s.hand)
+                    assertEquals(b.counts, s.counts)
+                    assertEquals(b.table.size, s.table.size)
+                    assertEquals(b.stock, s.stock)
+                    assertEquals(b.open, s.open)
+                    assertEquals(b.heap, s.heap)
+                }
+            }
             var steps = 0
             while (!d.over) {
                 assertTrue("$r tugamayapti", steps++ < 900)

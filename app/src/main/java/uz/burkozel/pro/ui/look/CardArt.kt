@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
 import uz.burkozel.engine.Cards
+import uz.burkozel.games.Pack
 import uz.burkozel.pro.R
 import kotlin.math.roundToInt
 
@@ -97,12 +98,13 @@ class CardArt(context: Context) {
 
     private fun DrawScope.front(card: Int) {
         sheet()
-        val s = Cards.suit(card)
-        val r = Cards.rank(card)
+        val s = Pack.suit(card)
+        // 2, 3, 4 and 5 of the full pack follow after the nine ranks of the short one
+        val r = if (card < 36) Cards.rank(card) else 9 + (card - 36) % 4
         val color = suitColor(s)
         when (r) {
-            in PIPS.indices, Cards.TEN -> {
-                val pips = if (r == Cards.TEN) TEN else PIPS[r]
+            in PIPS.indices, Cards.TEN, in 9..12 -> {
+                val pips = if (r == Cards.TEN) TEN else if (r > 8) LOW[r - 9] else PIPS[r]
                 val size = if (r == Cards.TEN || r == 3) 24f else 27f
                 for (i in pips.indices step 2) suit(s, pips[i], pips[i + 1], size, pips[i + 1] > 74f)
             }
@@ -137,7 +139,7 @@ class CardArt(context: Context) {
 
     companion object {
         const val RATIO = 1.46f
-        val RANKS = arrayOf("6", "7", "8", "9", "V", "D", "K", "10", "T")
+        val RANKS = arrayOf("6", "7", "8", "9", "V", "D", "K", "10", "T", "2", "3", "4", "5")
         private val BLUE = Color(0xFF233E9E)
         private val GOLD = Color(0xFFF2A81D)
         private val ROLES = mapOf(
@@ -156,6 +158,9 @@ class CardArt(context: Context) {
         private val SIX = floatArrayOf(L, 30f, R1, 30f, L, 73f, R1, 73f, L, 116f, R1, 116f)
         private val FOUR_ROWS = floatArrayOf(L, 25f, R1, 25f, L, 57f, R1, 57f, L, 89f, R1, 89f, L, 121f, R1, 121f)
         private val PIPS = listOf(SIX, SIX + floatArrayOf(M, 51.5f), SIX + floatArrayOf(M, 51.5f, M, 94.5f), FOUR_ROWS + floatArrayOf(M, 73f))
+        private val TWO = floatArrayOf(M, 30f, M, 116f)
+        private val CORNERS = floatArrayOf(L, 30f, R1, 30f, L, 116f, R1, 116f)
+        private val LOW = listOf(TWO, TWO + floatArrayOf(M, 73f), CORNERS, CORNERS + floatArrayOf(M, 73f))
         private val TEN = FOUR_ROWS + floatArrayOf(M, 41f, M, 105f)
     }
 }

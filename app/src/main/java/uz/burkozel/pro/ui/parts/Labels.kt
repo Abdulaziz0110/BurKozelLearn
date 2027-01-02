@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import uz.burkozel.engine.Cards
+import uz.burkozel.games.Pack
 import uz.burkozel.pro.R
 import java.util.Locale
 
@@ -19,8 +20,13 @@ class Labels(
     private val us: String,
     private val them: String,
 ) {
-    fun card(c: Int): String = ranks[Cards.rank(c)] + suits[Cards.suit(c)]
-    fun rank(c: Int): String = ranks[Cards.rank(c)]
+    private fun at(c: Int) = if (c < 36) Cards.rank(c) else 9 + (c - 36) % 4
+    fun card(c: Int): String = ranks[at(c)] + suits[Pack.suit(c)]
+    fun rank(c: Int): String = ranks[at(c)]
+
+    /** Letter and name of a value, 2..14. */
+    fun value(v: Int): String = rank(Pack.card(0, v))
+    fun valueName(v: Int): String = rankNames[at(Pack.card(0, v))]
     fun cards(m: Long): String = Cards.list(m).sortedByDescending { it }.joinToString(", ") { card(it) }
     fun suit(s: Int): String = suits[s]
     fun suitName(s: Int): String = suitNames[s]
@@ -30,7 +36,7 @@ class Labels(
     fun side(p: Int, teams: Boolean): String = if (!teams) players[p] else if (p == 0) us else them
 
     /** For a screen reader: "pika tuz". */
-    fun speak(c: Int): String = suitNames[Cards.suit(c)] + " " + rankNames[Cards.rank(c)]
+    fun speak(c: Int): String = suitNames[Pack.suit(c)] + " " + rankNames[at(c)]
 }
 
 /** [players] at the table: a single opponent has no number. */

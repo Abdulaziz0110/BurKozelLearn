@@ -22,6 +22,7 @@ class O108(rules: Rules) : Plain(rules) {
     fun start(d: IntArray, first: Int) {
         deck(d, HAND)
         pile.add(stock[at++])
+        move(pile[0], Place.STOCK, Place.TABLE)
         turn = first % n
     }
 

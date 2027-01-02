@@ -24,6 +24,10 @@ import uz.burkozel.engine.Grader
 import uz.burkozel.engine.QType
 import uz.burkozel.pro.Curriculum
 import uz.burkozel.pro.R
+import uz.burkozel.games.Kind
+import uz.burkozel.pro.ui.parts.Pic
+import uz.burkozel.pro.ui.play.PlayViewModel
+import androidx.compose.foundation.layout.Box
 import uz.burkozel.pro.data.GameRecord
 import uz.burkozel.pro.data.OnlineGame
 import uz.burkozel.pro.data.SkillStat
@@ -120,9 +124,11 @@ fun ResultsTab(modifier: Modifier = Modifier) {
 @Composable
 private fun GameRow(g: GameRecord) {
     val l = look
-    val what = if (g.stepId == "free") stringResource(R.string.free_title) else Curriculum.step(g.stepId)?.let { stringResource(it.title) } ?: g.stepId
+    val other = Kind.entries.firstOrNull { PlayViewModel.GAME + it.name == g.stepId }
+    val what = if (other != null) stringResource(gameName(other)) else if (g.stepId == "free") stringResource(R.string.free_title) else Curriculum.step(g.stepId)?.let { stringResource(it.title) } ?: g.stepId
     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        GoatPicture(g.myPenalty.coerceAtMost(12), l.pen, Modifier.size(46.dp, 37.dp), l.line, stroke = 6.5f)
+        if (other != null) Box(Modifier.size(46.dp, 37.dp), contentAlignment = Alignment.Center) { Pic(if (g.passed) R.drawable.ic_star else R.drawable.ic_cards, 26.dp, if (g.passed) l.saffron else l.inkSoft) }
+        else GoatPicture(g.myPenalty.coerceAtMost(12), l.pen, Modifier.size(46.dp, 37.dp), l.line, stroke = 6.5f)
         Column(Modifier.weight(1f)) {
             Text(what, color = l.ink, style = Words.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(

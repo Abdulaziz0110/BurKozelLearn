@@ -56,7 +56,7 @@ class Bell(private val context: Context) {
             s == null || s.stage == Stage.JOINING -> context.getString(R.string.note_looking)
             s.stage == Stage.WAITING -> context.getString(R.string.note_waiting, spaced(s.code))
             s.stage == Stage.LOBBY -> context.getString(R.string.lobby_title)
-            s.stage == Stage.PLAYING && s.view?.myTurn == true -> context.getString(R.string.note_turn)
+            s.stage == Stage.PLAYING && s.look?.myTurn == true -> context.getString(R.string.note_turn)
             else -> context.getString(R.string.note_playing, who)
         }
         return base(QUIET).setContentTitle(title).setOngoing(true).setSilent(true).setShowWhen(false).build()
@@ -106,7 +106,7 @@ class OnlineService : Service() {
                 acquire(OnlineHub.SLEEP)
             }
             scope.launch {
-                app.hub.state.map { Triple(it?.stage, it?.friends?.map { f -> f.name }, it?.view?.myTurn) }.distinctUntilChanged().collect {
+                app.hub.state.map { Triple(it?.stage, it?.friends?.map { f -> f.name }, it?.look?.myTurn) }.distinctUntilChanged().collect {
                     val s = app.hub.state.value
                     if (s == null || s.stage == Stage.LEFT) stopSelf() else getSystemService(NotificationManager::class.java)?.notify(Bell.ONGOING, app.bell.quiet(s))
                 }

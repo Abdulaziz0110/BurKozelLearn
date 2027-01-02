@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -36,7 +34,18 @@ import uz.burkozel.engine.Cards
 import uz.burkozel.online.OnlineState
 import uz.burkozel.online.Stage
 import uz.burkozel.pro.R
-import uz.burkozel.pro.data.SavedGame
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.semantics.Role
+import uz.burkozel.games.Kind
+import uz.burkozel.games.Pack
+import uz.burkozel.games.Pirra
+import uz.burkozel.games.Rules
+import uz.burkozel.pro.data.GameChoice
+import uz.burkozel.pro.ui.parts.Line
+import uz.burkozel.pro.ui.parts.Page
+import uz.burkozel.pro.ui.parts.Scroll
+import uz.burkozel.pro.ui.parts.press
 import uz.burkozel.pro.data.SavedGames
 import uz.burkozel.pro.data.SettingsEntity
 import uz.burkozel.pro.online.spaced
@@ -51,10 +60,8 @@ import uz.burkozel.pro.ui.online.NameSheet
 import uz.burkozel.pro.ui.parts.BigButton
 import uz.burkozel.pro.ui.parts.BottomSheet
 import uz.burkozel.pro.ui.parts.Choice
-import uz.burkozel.pro.ui.parts.Divider
 import uz.burkozel.pro.ui.parts.Head
 import uz.burkozel.pro.ui.parts.LinkRow
-import uz.burkozel.pro.ui.parts.Pic
 import uz.burkozel.pro.ui.parts.RoundIcon
 import uz.burkozel.pro.ui.parts.Slip
 import uz.burkozel.pro.ui.parts.Toggle
@@ -71,10 +78,6 @@ class HomeSheets {
 
 @Composable
 fun HomeSheetViews(h: HomeSheets) {
-    val app = LocalApp.current
-    val scope = rememberCoroutineScope()
-    val stored by app.repo.settings.collectAsStateWithLifecycle<SettingsEntity?>(initialValue = null)
-    stored?.let { s -> HelpSheet(h.help, s, { n -> scope.launch { app.repo.saveSettings(n) } }) { h.help = false } }
     NameSheet(h.wanted != null, { h.wanted = null }) {
         val f = h.wanted
         h.wanted = null
@@ -82,100 +85,172 @@ fun HomeSheetViews(h: HomeSheets) {
     }
 }
 
-/** The game: with a friend, with bots, and the daily practice. */
+/** All games, the one that is waiting, and the way to a friend who already has a code. */
 @Composable
 fun HomeTab(sheets: HomeSheets, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val app = LocalApp.current
     val l = look
     val online by app.hub.state.collectAsStateWithLifecycle()
-    val stored by app.repo.settings.collectAsStateWithLifecycle<SettingsEntity?>(initialValue = null)
-    val scope = rememberCoroutineScope()
-    val options by app.prefs.options.collectAsStateWithLifecycle()
-    val host = {
-        val t = app.prefs.now.table
-        app.hub.host(if (t == 3) 4 else t + 2, t == 3)
-        onOpen(Routes.ONLINE)
+    val burkozel by app.games.all.collectAsStateWithLifecycle()
+    val plays by app.plays.all.collectAsStateWithLifecycle()
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.brand), Modifier.weight(1f), l.anorText, style = Words.hero)
+            RoundIcon(R.drawable.ic_gear, stringResource(R.string.settings_title), { onOpen(Routes.SETTINGS) }, Modifier.offset(x = 8.dp))
+        }
+        UpdateBanner()
+        online?.takeIf { it.stage != Stage.LEFT }?.let { OnlineNow(it) { onOpen(Routes.ONLINE) } }
+        for (row in Kind.entries.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (k in row) GameTile(k, if (k == Kind.BURKOZEL) SavedGames.FREE in burkozel else k.name in plays, Modifier.weight(1f)) { onOpen(Routes.game(k)) }
+        }
+        BigButton(stringResource(R.string.friend_join), { if (app.prefs.now.name.isEmpty()) sheets.wanted = { onOpen(Routes.JOIN) } else onOpen(Routes.JOIN) }, Modifier.fillMaxWidth(), Tone.SOFT, icon = R.drawable.ic_users)
     }
+}
+
+/** Cards that stand for a game. */
+fun faces(k: Kind): List<Int> = when (k) {
+    Kind.BURKOZEL -> listOf(Cards.card(0, Cards.ACE), Cards.card(3, Cards.TEN), Cards.card(2, 6))
+    Kind.DURAK -> listOf(Pack.card(1, 7), Pack.card(2, 7), Pack.card(3, Pack.JACK))
+    Kind.O108 -> listOf(Pack.card(1, 8), Pack.card(0, Pack.QUEEN), Pack.card(3, 6))
+    Kind.PIRRA -> listOf(Pack.card(1, 2), Pack.card(3, 5), Pack.card(2, 10))
+    Kind.ISHON -> listOf(-1, Pack.card(3, Pack.QUEEN), -1)
+    Kind.NINE -> listOf(Pack.card(2, 8), Pack.card(2, 9), Pack.card(2, 10))
+}
+
+fun gameName(k: Kind): Int = when (k) {
+    Kind.BURKOZEL -> R.string.brand
+    Kind.DURAK -> R.string.g_durak
+    Kind.O108 -> R.string.g_108
+    Kind.PIRRA -> R.string.g_pirra
+    Kind.ISHON -> R.string.g_ishon
+    Kind.NINE -> R.string.g_nine
+}
+
+fun gameLine(k: Kind): Int = when (k) {
+    Kind.BURKOZEL -> R.string.gl_burkozel
+    Kind.DURAK -> R.string.gl_durak
+    Kind.O108 -> R.string.gl_108
+    Kind.PIRRA -> R.string.gl_pirra
+    Kind.ISHON -> R.string.gl_ishon
+    Kind.NINE -> R.string.gl_nine
+}
+
+@Composable
+private fun GameTile(k: Kind, left: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Column(modifier.press(source).clip(Corners.medium).velvet().clickable(source, null, role = Role.Button, onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().height(98.dp).clipToBounds(), contentAlignment = Alignment.TopCenter) { Three(faces(k), 58.dp, Modifier.offset(y = 15.dp)) }
+        Column(Modifier.fillMaxWidth().background(Velvet.deep).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Line(stringResource(gameName(k)), Words.head, Velvet.text)
+            Line(stringResource(if (left) R.string.tile_left else gameLine(k)), Words.tiny, if (left) look.saffron else Velvet.textSoft)
+        }
+    }
+}
+
+/** Three cards in a hand. */
+@Composable
+fun Three(cards: List<Int>, size: Dp, modifier: Modifier = Modifier) = Box(modifier, contentAlignment = Alignment.TopCenter) {
+    for (i in cards.indices) CardPicture(cards[i], size, Modifier.graphicsLayer {
+        val k = i - (cards.size - 1) / 2f
+        translationX = k * size.toPx() * 0.62f
+        translationY = k * k * size.toPx() * 0.07f
+        rotationZ = k * 10f
+    })
+}
+
+/** The game with friends that is going on. */
+@Composable
+private fun OnlineNow(game: OnlineState, onOpen: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(Corners.medium).background(Velvet.deep).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val waiting = game.stage == Stage.WAITING || game.stage == Stage.JOINING || game.stage == Stage.LOBBY
+        Text(if (waiting) stringResource(R.string.card_code, spaced(game.code)) else stringResource(R.string.card_game, game.friends.joinToString(", ") { it.name }), color = Velvet.text, style = Words.title)
+        Text(
+            when {
+                waiting && game.players.size > 2 -> stringResource(R.string.seat_free, game.players.count { it.empty })
+                waiting -> stringResource(R.string.wait_friend)
+                game.look?.myTurn == true && game.stage == Stage.PLAYING -> stringResource(R.string.note_turn)
+                else -> stringResource(gameName(game.rules.kind))
+            },
+            color = Velvet.textSoft, style = Words.body,
+        )
+        BigButton(stringResource(R.string.go_on), onOpen, Modifier.fillMaxWidth(), Tone.SAFFRON)
+    }
+}
+
+/** Everything about one game: who plays, how, and the rules. */
+@Composable
+fun GamePage(kind: Kind, onOpen: (String) -> Unit, onBack: () -> Unit) {
+    val app = LocalApp.current
+    val l = look
+    val scope = rememberCoroutineScope()
+    val sheets = remember { HomeSheets() }
+    val options by app.prefs.options.collectAsStateWithLifecycle()
+    val stored by app.repo.settings.collectAsStateWithLifecycle<SettingsEntity?>(initialValue = null)
+    val s = stored ?: return
+    val own = kind == Kind.BURKOZEL
+    val choice = options.game(kind)
+    // Burkozel keeps its choice where it has always been
+    val table = if (own) (if (s.players == 4 && s.teams) 3 else s.players.coerceIn(2, 4) - 2) else choice.table
+    val level = if (own) s.botLevel.coerceIn(0, 2) else choice.level
+    fun keep(c: GameChoice) = app.prefs.change { it.copy(games = it.games + (kind.name to c)) }
+    val pairs = own || kind == Kind.PIRRA
+    val names = modes().take(if (pairs) 4 else 3)
+    val at = table.coerceAtMost(names.size - 1)
+    val players = if (at == 3) 4 else at + 2
+    val rules = Rules(kind, players, at == 3, if (own) 0 else choice.variant and (if (kind == Kind.DURAK) 1 else if (kind == Kind.PIRRA) 3 else 0))
+    val burkozel by app.games.all.collectAsStateWithLifecycle()
+    val plays by app.plays.all.collectAsStateWithLifecycle()
+    val old = burkozel[SavedGames.FREE].takeIf { own }
+    val oldPlay = plays[kind.name].takeIf { !own }
+    val route = if (own) Routes.FREE else Routes.play(kind)
     fun named(f: () -> Unit) {
         if (app.prefs.now.name.isEmpty()) sheets.wanted = f else f()
     }
-    Box(modifier) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.brand), Modifier.weight(1f), l.anorText, style = Words.hero)
-                RoundIcon(R.drawable.ic_question, stringResource(R.string.rules_title), { onOpen(Routes.RULES) })
-                RoundIcon(R.drawable.ic_gear, stringResource(R.string.settings_title), { onOpen(Routes.SETTINGS) }, Modifier.offset(x = 8.dp))
-            }
-            UpdateBanner()
-            FriendPanel(online?.takeIf { it.stage != Stage.LEFT }, options.table, { t -> app.prefs.change { it.copy(table = t) } }, { onOpen(Routes.ONLINE) }, { named(host) }) { named { onOpen(Routes.JOIN) } }
-            val s = stored
-            val left by app.games.all.collectAsStateWithLifecycle()
-            if (s != null) BotPanel(s, left[SavedGames.FREE], { n -> scope.launch { app.repo.saveSettings(n) } }, { sheets.help = true }, { onOpen(Routes.FREE) }) {
-                app.games.drop(SavedGames.FREE)
-                onOpen(Routes.FREE)
-            }
-            Slip(onClick = { onOpen(Routes.DAILY) }) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Pic(R.drawable.ic_timer, 28.dp, l.anorText)
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.daily_title), color = l.ink, style = Words.name)
-                        Text(stringResource(R.string.daily_text), color = l.inkSoft, style = Words.small)
+    Box(Modifier.fillMaxSize()) {
+        Page(stringResource(gameName(kind)), onBack, action = { RoundIcon(R.drawable.ic_question, stringResource(R.string.rules_title), { onOpen(Routes.rules(kind)) }) }) {
+            Scroll {
+                Box(Modifier.fillMaxWidth().height(118.dp).clip(Corners.medium).velvet().clipToBounds(), contentAlignment = Alignment.TopCenter) { Three(faces(kind), 78.dp, Modifier.offset(y = 16.dp)) }
+                if (old != null || oldPlay != null) Slip {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val n = old?.let { if (it.players == 4 && it.teams) 3 else it.players - 2 } ?: oldPlay?.rules?.let { if (it.teams) 3 else it.n - 2 } ?: 0
+                        Text(stringResource(R.string.saved_game, modes()[n], old?.round ?: oldPlay?.round ?: 1), color = l.inkSoft)
+                        BigButton(stringResource(R.string.continue_game), { onOpen(route) }, Modifier.fillMaxWidth(), icon = R.drawable.ic_play)
                     }
-                    Pic(R.drawable.ic_right, 20.dp, l.inkSoft)
                 }
+                Choice(names, at, { i -> if (own) scope.launch { app.repo.saveSettings(s.copy(players = if (i == 3) 4 else i + 2, teams = i == 3)) } else keep(choice.copy(table = i)) })
+                if (kind == Kind.DURAK) Choice(listOf(stringResource(R.string.v_plain), stringResource(R.string.v_push)), choice.variant and 1, { keep(choice.copy(variant = it)) })
+                if (kind == Kind.PIRRA) {
+                    Choice(listOf(stringResource(R.string.v_21), stringResource(R.string.v_11)), if (choice.variant and Pirra.SHORT != 0) 1 else 0, { keep(choice.copy(variant = choice.variant and Pirra.SHORT.inv() or it * Pirra.SHORT)) })
+                    Toggle(stringResource(R.string.v_clean), choice.variant and Pirra.CLEAN != 0, { keep(choice.copy(variant = choice.variant xor Pirra.CLEAN)) })
+                }
+                Slip {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Head(stringResource(R.string.bots_title))
+                        Choice(listOf(R.string.bot_easy, R.string.bot_medium, R.string.bot_strong).map { stringResource(it) }, level, { i -> if (own) scope.launch { app.repo.saveSettings(s.copy(botLevel = i)) } else keep(choice.copy(level = i)) })
+                        val on = (if (own) listOf(s.showScore, s.showTracker, s.hints, s.feedback, s.quizRate > 0) else listOf(s.hints, s.feedback)).count { it }
+                        LinkRow(stringResource(R.string.help_title), { sheets.help = true }, icon = R.drawable.ic_sliders, value = if (on == 0) stringResource(R.string.help_none) else stringResource(R.string.help_some, on))
+                        BigButton(stringResource(if (old != null || oldPlay != null) R.string.new_game else R.string.play), {
+                            if (own) app.games.drop(SavedGames.FREE) else app.plays.drop(kind.name)
+                            onOpen(route)
+                        }, Modifier.fillMaxWidth(), if (old != null || oldPlay != null) Tone.SOFT else Tone.ANOR, icon = R.drawable.ic_play)
+                    }
+                }
+                Column(Modifier.fillMaxWidth().clip(Corners.medium).background(Velvet.deep).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.friend_title), color = Velvet.text, style = Words.head)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BigButton(stringResource(R.string.friend_host), { named { app.hub.host(rules); onOpen(Routes.ONLINE) } }, Modifier.weight(1f), Tone.SAFFRON)
+                        BigButton(stringResource(R.string.friend_join), { named { onOpen(Routes.JOIN) } }, Modifier.weight(1f), Tone.VELVET)
+                    }
+                }
+                Slip { LinkRow(stringResource(R.string.learn_this), { onOpen(Routes.learn(kind)) }, icon = R.drawable.ic_learn) }
             }
         }
-    }
-}
-
-/** Piece of the table with cards on it: the way to a friend. */
-@Composable
-private fun FriendPanel(game: OnlineState?, table: Int, onTable: (Int) -> Unit, onOpen: () -> Unit, onHost: () -> Unit, onJoin: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(Corners.medium).velvet()) {
-        // a low screen shows the buttons instead of the cards
-        val low = LocalConfiguration.current.screenHeightDp < 680
-        Box(Modifier.fillMaxWidth().height(if (low) 52.dp else 104.dp).clipToBounds(), contentAlignment = Alignment.TopCenter) { Fan(if (low) 58.dp else 84.dp) }
-        Column(Modifier.fillMaxWidth().background(Velvet.deep).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (game == null) {
-                Text(stringResource(R.string.friend_title), color = Velvet.text, style = Words.title)
-                Choice(modes(), table, onTable, velvet = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BigButton(stringResource(R.string.friend_host), onHost, Modifier.weight(1f), Tone.SAFFRON)
-                    BigButton(stringResource(R.string.friend_join), onJoin, Modifier.weight(1f), Tone.VELVET)
-                }
-            } else {
-                val waiting = game.stage == Stage.WAITING || game.stage == Stage.JOINING || game.stage == Stage.LOBBY
-                val free = game.players.count { it.empty }
-                Text(if (waiting) stringResource(R.string.card_code, spaced(game.code)) else stringResource(R.string.card_game, game.friends.joinToString(", ") { it.name }), color = Velvet.text, style = Words.title)
-                Text(
-                    when {
-                        waiting && game.players.size > 2 -> stringResource(R.string.seat_free, free)
-                        waiting -> stringResource(R.string.wait_friend)
-                        game.view?.myTurn == true && game.stage == Stage.PLAYING -> stringResource(R.string.note_turn)
-                        game.totals.size == 2 -> stringResource(R.string.card_score, game.totals[0], game.totals[1])
-                        else -> stringResource(R.string.card_mine, game.totals[0])
-                    },
-                    color = Velvet.textSoft, style = Words.body,
-                )
-                BigButton(stringResource(R.string.go_on), onOpen, Modifier.fillMaxWidth(), Tone.SAFFRON)
-            }
+        HelpSheet(sheets.help, s, own, { n -> scope.launch { app.repo.saveSettings(n) } }) { sheets.help = false }
+        NameSheet(sheets.wanted != null, { sheets.wanted = null }) {
+            val f = sheets.wanted
+            sheets.wanted = null
+            f?.invoke()
         }
-    }
-}
-
-/** Five cards that open like a fan when the page appears. */
-@Composable
-private fun Fan(size: Dp) {
-    val open = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(Unit) { open.animateTo(1f, androidx.compose.animation.core.spring(0.62f, 90f)) }
-    val cards = remember { intArrayOf(Cards.card(1, 5), Cards.card(0, Cards.ACE), Cards.card(3, 6), Cards.card(2, Cards.TEN), Cards.card(3, Cards.JACK)) }
-    Box(Modifier.offset(y = size * 0.24f)) {
-        for (i in cards.indices) CardPicture(cards[i], size, Modifier.graphicsLayer {
-            val k = (i - 2) * open.value
-            translationX = k * size.toPx() * 0.6f
-            translationY = k * k * size.toPx() * 0.06f
-            rotationZ = k * 9f
-        })
     }
 }
 
@@ -183,40 +258,21 @@ private fun Fan(size: Dp) {
 private fun modes() = listOf(R.string.mode_2, R.string.mode_3, R.string.mode_4, R.string.mode_team).map { stringResource(it) }
 
 @Composable
-private fun BotPanel(s: SettingsEntity, left: SavedGame?, onChange: (SettingsEntity) -> Unit, onHelp: () -> Unit, onContinue: () -> Unit, onPlay: () -> Unit) {
-    fun mode(players: Int, teams: Boolean) = if (players == 4 && teams) 3 else players.coerceIn(2, 4) - 2
-    val mode = mode(s.players, s.teams)
-    val l = look
-    Slip {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Head(stringResource(R.string.bots_title))
-            if (left != null) {
-                Text(stringResource(R.string.saved_game, modes()[mode(left.players, left.teams)], left.round), color = l.inkSoft)
-                BigButton(stringResource(R.string.continue_game), onContinue, Modifier.fillMaxWidth(), icon = R.drawable.ic_play)
-                Divider(Modifier.padding(vertical = 4.dp))
-            }
-            Choice(modes(), mode, { onChange(s.copy(players = if (it == 3) 4 else it + 2, teams = it == 3)) })
-            Choice(listOf(R.string.bot_easy, R.string.bot_medium, R.string.bot_strong).map { stringResource(it) }, s.botLevel.coerceIn(0, 2), { onChange(s.copy(botLevel = it)) })
-            val on = listOf(s.showScore, s.showTracker, s.hints, s.feedback, s.quizRate > 0).count { it }
-            LinkRow(stringResource(R.string.help_title), onHelp, icon = R.drawable.ic_sliders, value = if (on == 0) stringResource(R.string.help_none) else stringResource(R.string.help_some, on))
-            if (left != null) BigButton(stringResource(R.string.new_game), onPlay, Modifier.fillMaxWidth(), Tone.SOFT)
-            else BigButton(stringResource(R.string.play), onPlay, Modifier.fillMaxWidth(), icon = R.drawable.ic_play)
-        }
-    }
-}
-
-@Composable
-private fun HelpSheet(open: Boolean, s: SettingsEntity, onChange: (SettingsEntity) -> Unit, onClose: () -> Unit) = BottomSheet(open, onClose) {
+private fun HelpSheet(open: Boolean, s: SettingsEntity, own: Boolean, onChange: (SettingsEntity) -> Unit, onClose: () -> Unit) = BottomSheet(open, onClose) {
     Head(stringResource(R.string.help_title))
     Column {
         Toggle(stringResource(R.string.set_hints), s.hints, { onChange(s.copy(hints = it)) }, icon = R.drawable.ic_bulb)
         Toggle(stringResource(R.string.set_feedback), s.feedback, { onChange(s.copy(feedback = it)) }, icon = R.drawable.ic_check)
-        Toggle(stringResource(R.string.set_score), s.showScore, { onChange(s.copy(showScore = it)) }, icon = R.drawable.ic_notebook)
-        Toggle(stringResource(R.string.set_tracker), s.showTracker, { onChange(s.copy(showTracker = it)) }, icon = R.drawable.ic_eye)
-        Toggle(stringResource(R.string.set_buried), s.buriedVisible, { onChange(s.copy(buriedVisible = it)) }, icon = R.drawable.ic_cards)
+        if (own) {
+            Toggle(stringResource(R.string.set_score), s.showScore, { onChange(s.copy(showScore = it)) }, icon = R.drawable.ic_notebook)
+            Toggle(stringResource(R.string.set_tracker), s.showTracker, { onChange(s.copy(showTracker = it)) }, icon = R.drawable.ic_eye)
+            Toggle(stringResource(R.string.set_buried), s.buriedVisible, { onChange(s.copy(buriedVisible = it)) }, icon = R.drawable.ic_cards)
+        }
     }
-    Text(stringResource(R.string.set_quiz), color = look.ink, style = Words.body)
-    val rates = listOf(0, 20, 40)
-    Choice(listOf(R.string.quiz_never, R.string.quiz_some, R.string.quiz_often).map { stringResource(it) }, rates.indexOf(s.quizRate).let { if (it < 0) 1 else it }, { onChange(s.copy(quizRate = rates[it])) })
+    if (own) {
+        Text(stringResource(R.string.set_quiz), color = look.ink, style = Words.body)
+        val rates = listOf(0, 20, 40)
+        Choice(listOf(R.string.quiz_never, R.string.quiz_some, R.string.quiz_often).map { stringResource(it) }, rates.indexOf(s.quizRate).let { if (it < 0) 1 else it }, { onChange(s.copy(quizRate = rates[it])) })
+    }
     BigButton(stringResource(R.string.close), onClose, Modifier.fillMaxWidth())
 }

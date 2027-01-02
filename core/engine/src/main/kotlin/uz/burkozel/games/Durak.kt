@@ -32,6 +32,7 @@ class Durak(rules: Rules) : Plain(rules) {
         deck(d, 6)
         trumpCard = stock.last()
         trump = Pack.suit(trumpCard)
+        move(trumpCard, Place.STOCK, Place.OPEN)
         // the smallest trump begins
         attacker = (0 until n).minByOrNull { p -> Pack.list(Pack.ofSuit(hands[p], trump)).minOfOrNull { Pack.value(it) } ?: 99 } ?: 0
         bout(attacker)
