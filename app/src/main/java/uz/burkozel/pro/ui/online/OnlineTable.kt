@@ -142,7 +142,7 @@ internal fun OnlineTable(s: OnlineState, links: Int, onLeave: () -> Unit) {
                 v == null || v.over || s.stage != Stage.PLAYING -> ""
                 s.sending -> stringResource(R.string.status_sending)
                 !v.myTurn -> stringResource(R.string.status_thinking, names[v.turn])
-                v.trickActive && !v.mayThrow() -> stringResource(R.string.status_must)
+                v.trickActive && !v.mayThrow() -> stringResource(R.string.status_must, v.k)
                 v.trickActive && !v.canBeat() -> stringResource(R.string.status_cannot, v.k)
                 v.trickActive -> if (v.k == 1) stringResource(R.string.status_answer_one) else stringResource(R.string.status_answer, v.k)
                 else -> stringResource(R.string.status_lead)

@@ -101,7 +101,7 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
                 ui.hintLoading -> stringResource(R.string.hint_loading)
                 view.over -> ""
                 !ui.myTurn -> stringResource(R.string.status_thinking, labels.player(view.turn, teams))
-                view.trickActive && ui.mustBeat -> stringResource(R.string.status_must)
+                view.trickActive && ui.mustBeat -> stringResource(R.string.status_must, view.k)
                 view.trickActive && !view.canBeat() -> stringResource(R.string.status_cannot, view.k)
                 view.trickActive -> if (view.k == 1) stringResource(R.string.status_answer_one) else stringResource(R.string.status_answer, view.k)
                 else -> stringResource(R.string.status_lead)

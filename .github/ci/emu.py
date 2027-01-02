@@ -143,17 +143,15 @@ def move():
     if b is not None:
         touch(*center(b)); return True
     word = next((w for w in ('Yurish', 'Urish') if any(match(n, w, True) for n in ns)), 'Berk tashlash')
-    down = set()
+    down = set(); said = next((re.search(r'(\d) ta', x) for x in texts(ns) if re.search(r'(\d) ta (karta tanlang|berk)', x)), None); size = int(said.group(1)) if said else 1
     # one card, then pairs and more: several cards may be asked for
-    for k in range(1, len(h) + 1):
+    for k in [size]:
         for some in itertools.combinations(range(len(h)), k):
             for i in down.symmetric_difference(some):
                 corner(h[i])
             down = set(some); b = button(nodes(), word)
             if b is not None:
                 touch(*center(b)); return True
-        if k == 2 and word != 'Berk tashlash':
-            break
     for i in down:
         corner(h[i])
     return False
@@ -179,7 +177,7 @@ def newmove():
         if b is not None:
             touch(*center(b)); ns = nodes()
             if any(match(n, 'Qaysi rangni', False) for n in ns):
-                touch(*center(next(n for n in ns if n.get('content-desc') == 'chervi' and n.get('clickable') == 'true')))
+                time.sleep(1); touch(*center(wait('chervi', 20, True)))
             if any(match(n, 'Nima deysiz', False) for n in ns):
                 touch(*center(next(x for x in (button(ns, w) for w in '7 8 9 10 V D K T 6'.split()) if x is not None)))
             return True

@@ -260,7 +260,7 @@ fun why(b: Board, m: Move): String {
                 m.type == Durak.PASS -> R.string.why_durak_enough
                 m.type == Durak.BEAT -> if (Pack.suit(c) == b.sign) R.string.why_durak_trump else R.string.why_durak_beat
                 own.size > 1 -> R.string.why_durak_pair
-                b.table.isEmpty() -> R.string.why_durak_low
+                b.table.isEmpty() -> if (Pack.value(c) > 10 || Pack.suit(c) == b.sign) R.string.why_durak_strong else R.string.why_durak_low
                 else -> R.string.why_durak_throw
             }
             Kind.O108 -> when {

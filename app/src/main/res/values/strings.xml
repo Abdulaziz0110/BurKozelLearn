@@ -387,7 +387,7 @@
     <string name="v_21">21 gacha</string>
     <string name="v_11">11 gacha</string>
     <string name="v_clean">Stol tozalansa +1</string>
-    <string name="status_must">Ura olasiz: urish shart</string>
+    <string name="status_must">Urish shart: %1$d ta karta tanlang</string>
     <string name="status_cannot">Uradigan karta yo\'q: %1$d ta berk tashlang</string>
     <string name="act_throw">Tashlash</string>
     <string name="act_enough">Bo\'ldi</string>
@@ -436,6 +436,7 @@
     <string name="why_durak_beat">Shu rangning kartasi yetadi, ko\'zir saqlanib qoladi.</string>
     <string name="why_durak_pair">Juftlikni urish qiyinroq va kartangiz tez kamayadi.</string>
     <string name="why_durak_low">Avval kichik va keraksiz kartadan qutuling.</string>
+    <string name="why_durak_strong">Raqib buni urishi qiyin.</string>
     <string name="why_durak_throw">Keraksiz karta ketadi, raqibga esa qiyinlashadi.</string>
     <string name="why_108_draw">Hozir qo\'yadigan foydali karta yo\'q.</string>
     <string name="why_108_dama">O\'zingizda ko\'p rangni buyursangiz, yurish sizda qoladi.</string>
