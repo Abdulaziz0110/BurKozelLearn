@@ -22,7 +22,11 @@ object Lessons {
         return Pack.card(suit, value)
     }
 
-    fun parse(text: String): Map<String, List<Slide>> {
+    /** Phones draw a lone heart as a coloured picture; this sign asks for an ordinary letter. */
+    private val SUITS = Regex("[♠♣♦♥]")
+
+    fun parse(source: String): Map<String, List<Slide>> {
+        val text = source.replace(SUITS) { it.value + "\uFE0E" }
         val out = LinkedHashMap<String, List<Slide>>()
         for (lesson in text.split("\n=== ", "=== ").filter { it.isNotBlank() }) {
             val id = lesson.substringBefore('\n').trim()

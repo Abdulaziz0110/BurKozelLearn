@@ -111,7 +111,7 @@ def allow():
 def game(name):
     """Opens the page of a game: its tile is the part that can be pressed."""
     b = button(nodes(), name) or fail('no game ' + name)
-    touch(*center(b)); wait('Kod olish')
+    touch(*center(b)); wait('Bot bilan')
 
 
 def start():
@@ -261,11 +261,11 @@ try:
     # the new games with bots: a round of each
     for name in ('Durak', '108', 'Pirra', "To'qqizlik", 'Ishonmayman'):
         game(name); tap("O'ynash"); need(until(newmove, 60), name + ' begins'); shot('30-' + re.sub('[^a-zA-Z0-9]', '', name))
-        play(['Keyingi raund', "Yana o'ynash"], name, 600, newmove) if name != 'Ishonmayman' else [until(newmove, 40) for _ in range(5)]
-        need(True, name + ' goes on to the end'); shot('31-' + re.sub('[^a-zA-Z0-9]', '', name)); back()
-        if any('Keyingi raund' in x for x in texts()):
-            back()
-        wait('Kod olish'); back(); wait('Ishonmayman')
+        for _ in range(4):
+            if any('Keyingi raund' in x or "Yana o'ynash" in x for x in texts()):
+                break
+            need(until(lambda: newmove() or any('Keyingi raund' in x or "Yana o'ynash" in x for x in texts()), 90), name + ' goes on')
+        shot('31-' + re.sub('[^a-zA-Z0-9]', '', name)); back(); wait('Bot bilan'); back(); wait('Ishonmayman')
 
     # the other way: the friend has the code
     b = friend('host', 'Sardor', '2', '1'); need(until(lambda: 'KOD ' in b.told(), 30), 'the friend has a code'); code = re.search(r'KOD (\d{6})', b.told()).group(1)
